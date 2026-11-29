@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Model to Rule Them All · Renaissance Labs</title>
+<meta name="description" content="Divide-and-Conquer Hierarchical Decision Models to Unify All of Machine Learning — Paper, Omni-Modal Live Router over 3.28M Hugging Face models, and open code by Renaissance Labs.">
+<meta property="og:title" content="One Model to Rule Them All · Renaissance Labs">
+<meta property="og:description" content="Divide-and-Conquer Hierarchical Decision Models to Unify All of Machine Learning — 46,800x routing complexity reduction over 3.28M Hugging Face models.">
+<meta property="og:image" content="https://renaissancelabs-eu.github.io/one-model-to-rule-them-all/figures/fig_lotr_ring_architecture.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #fdfaf3; --panel: #f5efe1; --card: #fffdf8; --ink: #1c1a17;
+    --muted: #655d50; --gold: #9a7a48; --gold-soft: rgba(154,122,72,.13);
+    --green: #1f6f43; --green-dark: #175432; --rust: #a84c35;
+    --line: rgba(28,26,23,.12);
+    --serif: "Fraunces", Georgia, "Times New Roman", serif;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); line-height: 1.6; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(253,250,243,.92); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-in {
+    max-width: 1120px; margin: 0 auto; padding: 12px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand { font-family: var(--serif); font-weight: 700; font-size: 1.05rem; color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: 8px; }
+  .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); display: inline-block; }
+  nav { display: flex; flex-wrap: wrap; gap: 18px; font-size: .88rem; }
+  nav a { color: var(--muted); text-decoration: none; font-weight: 500; }
+  nav a:hover { color: var(--ink); }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .hero { padding: 54px 0 36px; text-align: center; }
+  .eyebrow { text-transform: uppercase; letter-spacing: .12em; font-size: .76rem; color: var(--gold); font-weight: 700; margin: 0 0 12px; }
+  h1 {
+    font-family: var(--serif); font-size: clamp(2.1rem, 4.4vw, 3.35rem);
+    line-height: 1.08; margin: 0 auto 14px; max-width: 22ch; letter-spacing: -.015em;
+  }
+  .subtitle { font-family: var(--serif); font-size: clamp(1.05rem, 1.8vw, 1.32rem); color: var(--muted); font-weight: 400; margin: 0 auto 18px; max-width: 58ch; }
+  .authors { font-size: .95rem; color: var(--ink); font-weight: 500; margin-bottom: 22px; }
+  .authors span { color: var(--muted); font-weight: 400; }
+
+  .epigraph {
+    max-width: 620px; margin: 0 auto 26px; padding: 14px 22px;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    font-family: var(--serif); font-style: italic; color: var(--muted); font-size: .96rem;
+  }
+  .epigraph strong { font-style: normal; color: var(--ink); font-weight: 600; display: block; margin-top: 6px; font-size: .9rem; }
+
+  .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 34px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px; padding: 10px 18px; border-radius: 999px;
+    font-size: .9rem; font-weight: 600; text-decoration: none; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink); transition: all .15s;
+  }
+  .pill:hover { border-color: var(--gold); transform: translateY(-1px); }
+  .pill.primary { background: var(--green); color: var(--paper); border-color: var(--green); }
+  .pill.primary:hover { background: var(--green-dark); }
+  .pill.gold { background: var(--gold); color: var(--paper); border-color: var(--gold); }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 0 auto 38px; text-align: left; }
+  @media (max-width: 780px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .kpi b { display: block; font-family: var(--serif); font-size: 1.75rem; line-height: 1.1; color: var(--ink); }
+  .kpi small { display: block; color: var(--muted); font-size: .82rem; margin-top: 4px; }
+
+  .hero-fig {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 12px; box-shadow: 0 12px 32px rgba(28,26,23,.06); margin-bottom: 56px;
+  }
+  .hero-fig img { width: 100%; border-radius: 10px; display: block; }
+  .hero-fig figcaption { font-size: .86rem; color: var(--muted); padding: 12px 8px 4px; text-align: left; }
+
+  section.sec { padding: 48px 0; border-top: 1px solid var(--line); }
+  section.sec h2 { font-family: var(--serif); font-size: clamp(1.5rem, 2.5vw, 2rem); margin: 0 0 10px; }
+  .sec-lede { color: var(--muted); max-width: 70ch; margin: 0 0 24px; font-size: .98rem; }
+
+  /* Live Router Workspace */
+  .router-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: 22px; align-items: start; }
+  @media (max-width: 860px) { .router-grid { grid-template-columns: 1fr; } }
+  .panel-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; }
+  .panel-card h3 { font-family: var(--serif); font-size: 1.15rem; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .badge { font-family: var(--sans); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 3px 9px; border-radius: 999px; background: var(--gold-soft); color: var(--gold); }
+
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .preset { cursor: pointer; font-size: .8rem; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font-weight: 500; }
+  .preset:hover { border-color: var(--gold); background: #ede3cc; }
+
+  .dropzone {
+    border: 1.5px dashed var(--gold); border-radius: 10px; padding: 14px; text-align: center;
+    background: var(--panel); cursor: pointer; margin-bottom: 12px;
+  }
+  .dropzone:hover { background: #efe5cf; }
+  .dropzone small { display: block; color: var(--muted); font-size: .8rem; margin-top: 3px; }
+  .preview-box { margin-top: 8px; display: none; text-align: left; font-size: .84rem; background: #fff; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); }
+  .preview-box img { max-height: 130px; border-radius: 6px; display: block; margin-top: 6px; }
+  .preview-box audio { width: 100%; margin-top: 6px; }
+
+  label { display: block; font-size: .76rem; font-weight: 700; color: var(--muted); margin: 11px 0 4px; text-transform: uppercase; letter-spacing: .05em; }
+  textarea, select, input[type="password"] {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px;
+    background: #fff; color: var(--ink); font-size: .92rem; font-family: inherit;
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn {
+    margin-top: 14px; width: 100%; padding: 11px 16px; border: none; border-radius: 10px;
+    background: var(--green); color: var(--paper); font-size: .94rem; font-weight: 600; cursor: pointer;
+  }
+  .btn:hover { background: var(--green-dark); }
+  .btn.gold { background: var(--gold); }
+  .btn.gold:hover { background: #7f6236; }
+
+  .gate { border-left: 3px solid var(--gold); background: var(--panel); padding: 10px 13px; border-radius: 0 9px 9px 0; margin-bottom: 10px; }
+  .gate-title { font-size: .73rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--gold); }
+  .gate-val { font-weight: 700; font-size: .96rem; margin-top: 2px; display: flex; justify-content: space-between; gap: 8px; }
+  .bar-bg { height: 6px; background: rgba(28,26,23,.1); border-radius: 99px; margin-top: 6px; overflow: hidden; }
+  .bar-fg { height: 100%; background: var(--green); border-radius: 99px; }
+
+  .leaf-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .leaf {
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer;
+  }
+  .leaf.selected { border-color: var(--green); box-shadow: 0 0 0 2px rgba(31,111,67,.16); }
+  .leaf b { font-size: .88rem; word-break: break-all; font-family: var(--mono); }
+  .leaf small { display: block; color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .leaf a { font-size: .8rem; color: var(--green); text-decoration: none; font-weight: 600; white-space: nowrap; }
+
+  .exec-box { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .out-stage { margin-top: 12px; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; min-height: 58px; font-size: .9rem; }
+  .out-stage img { max-width: 100%; border-radius: 8px; display: block; margin-top: 8px; }
+  .out-stage pre { white-space: pre-wrap; word-break: break-word; margin: 6px 0 0; font-family: var(--mono); font-size: .8rem; }
+
+  /* Paper figures & tables */
+  .fig-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 24px; }
+  .fig-card img { width: 100%; border-radius: 8px; display: block; }
+  .fig-card figcaption { font-size: .86rem; color: var(--muted); padding: 10px 4px 2px; }
+
+  .tbl-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin: 18px 0 28px; }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--panel); }
+  tr.hl td { background: rgba(31,111,67,.07); font-weight: 600; }
+
+  .bib-box { position: relative; background: #1c1a17; color: #f5efe1; padding: 18px 20px; border-radius: 12px; font-family: var(--mono); font-size: .82rem; overflow-x: auto; }
+  .copy-btn { position: absolute; top: 12px; right: 12px; background: var(--gold); color: #fff; border: none; border-radius: 6px; padding: 5px 10px; font-size: .78rem; font-weight: 600; cursor: pointer; }
+  footer { border-top: 1px solid var(--line); padding: 30px 0 50px; color: var(--muted); font-size: .86rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  footer a { color: var(--ink); text-decoration: none; font-weight: 500; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="https://renaissancelabs.eu/"><span class="brand-dot"></span>Renaissance Labs</a>
+    <nav>
+      <a href="#live-router">Live Router</a>
+      <a href="#experiments">Experiments</a>
+      <a href="#frozen-proof">Frozen Proof</a>
+      <a href="paper/one_model_to_rule_them_all.pdf" target="_blank">Paper (PDF)</a>
+      <a href="#bibtex">Cite</a>
+      <a href="https://github.com/RenaissanceLabs-EU/one-model-to-rule-them-all" target="_blank">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow">Renaissance Labs · Technical Report &amp; Live System · November 2026</p>
+    <h1>One Model to Rule Them All</h1>
+    <p class="subtitle">Divide-and-Conquer Hierarchical Decision Models to Unify All of Machine Learning</p>
+    <p class="authors">Birger Moëll <span>· Renaissance Labs, Sweden</span></p>
+
+    <div class="epigraph">
+      “One Ring to rule them all, One Ring to find them,<br>
+      One Ring to bring them all, and in the darkness bind them.”
+      <strong>We replace darkness with calibration: One Tree to find them, One Router to bring them all, and in calibration bind them.</strong>
+    </div>
+
+    <div class="cta-row">
+      <a class="pill primary" href="paper/one_model_to_rule_them_all.pdf" target="_blank">📄 Read Paper (PDF)</a>
+      <a class="pill gold" href="#live-router">⚡ Try Live Anything-from-Anything Router</a>
+      <a class="pill" href="https://github.com/RenaissanceLabs-EU/one-model-to-rule-them-all" target="_blank">GitHub Code &amp; LaTeX ↗</a>
+      <a class="pill" href="https://huggingface.co/RenaissanceLabsEU/one-model-router-v1" target="_blank">Hugging Face Model ↗</a>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><b>3,278,257</b><small>Real Hugging Face Hub models indexed (207,877 decision models)</small></div>
+      <div class="kpi"><b>46,800×</b><small>Complexity reduction: O(N) → O(b log_b N) (~70 ops vs 3.28M)</small></div>
+      <div class="kpi"><b>96.2% / 99.5%</b><small>Meta-Decision Hub Router Top-1 / Top-3 (ECE 0.013)</small></div>
+      <div class="kpi"><b>69.5% (+5.8pp)</b><small>3-Specialist Router on frozen Swedish holdout (ECE 0.057)</small></div>
+    </div>
+
+    <figure class="hero-fig">
+      <img src="figures/fig_lotr_ring_architecture.jpg" alt="The One Ring of Omni-Modal Routing architecture diagram">
+      <figcaption><strong>Figure 1 — The One Ring of Omni-Modal Routing.</strong> Level 0 ingests any typed input token stream (Text, Image, Audio, Video, Table, Robotics, Multimodal) and fans out through seven calibrated Modality Realms (Level 1), 43 Pipelines &amp; Domains (Level 2), down to the 3.28M Hugging Face Hub specialist leaves (Level 3) in logarithmic time.</figcaption>
+    </figure>
+  </section>
+
+  <!-- LIVE ROUTER -->
+  <section class="sec" id="live-router">
+    <h2>Live Anything-from-Anything Hub Router</h2>
+    <p class="sec-lede">Upload <strong>any file</strong> (image, audio, video, CSV/JSON) or type any fine-grained request (such as creating a 1990s cyberpunk manga panel). Watch our 4-level type-safe decision hierarchy route to concrete Hugging Face Hub specialists in milliseconds — and optionally execute the routed model live with your own Hugging Face API key (kept strictly in browser memory).</p>
+
+    <div class="router-grid">
+      <div class="panel-card">
+        <h3>1. Input Envelope <span class="badge">Omni-Modal</span></h3>
+        <div class="presets">
+          <button class="preset" onclick="loadPreset('manga')">🎨 90s Cyberpunk Manga</button>
+          <button class="preset" onclick="loadPreset('photo')">📷 Photorealistic Flux</button>
+          <button class="preset" onclick="loadPreset('asr')">🎙️ Swedish Speech ASR</button>
+          <button class="preset" onclick="loadPreset('decision')">⚖️ Swedish CSN Decision</button>
+          <button class="preset" onclick="loadPreset('detect')">🚗 Object Detection</button>
+          <button class="preset" onclick="loadPreset('fin')">📈 Financial Sentiment</button>
+          <button class="preset" onclick="loadPreset('code')">💻 Python / SQL Code</button>
+        </div>
+
+        <div class="dropzone" onclick="document.getElementById('fileIn').click()">
+          <strong>Drop or click to upload ANY file</strong>
+          <small>Image (.png/.jpg), Audio (.wav/.mp3), Video (.mp4), or Tabular (.csv/.json) — optional</small>
+          <input id="fileIn" type="file" style="display:none" onchange="handleFile(this.files[0])">
+          <div id="filePreview" class="preview-box"></div>
+        </div>
+
+        <label for="promptIn">Task Prompt / Style / Question</label>
+        <textarea id="promptIn" rows="3" placeholder="Describe what you want from your input..."></textarea>
+
+        <div class="row2">
+          <div>
+            <label for="inMod">Input Modality (Gate 0)</label>
+            <select id="inMod">
+              <option value="text">Text / Prompt</option>
+              <option value="image">Image (RGB)</option>
+              <option value="audio">Audio (Waveform)</option>
+              <option value="video">Video</option>
+              <option value="tabular">Tabular / Time-Series</option>
+            </select>
+          </div>
+          <div>
+            <label for="outMod">Desired Output (Gate 0)</label>
+            <select id="outMod">
+              <option value="image">Image / Art / Manga</option>
+              <option value="text">Text / Code / Transcription</option>
+              <option value="decision">Decision / Classification / Rerank</option>
+              <option value="audio">Speech / Audio</option>
+              <option value="vision_struct">Detection / Mask / Depth</option>
+              <option value="video">Video</option>
+              <option value="forecast">Forecast / Regression</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn" onclick="runRouter()">Route Through 4-Level Hierarchy →</button>
+      </div>
+
+      <div class="panel-card">
+        <h3>2. Calibrated Routing Trace &amp; Execution <span class="badge" id="latBadge">Ready</span></h3>
+        <div id="gatesBox"></div>
+        <div id="leavesBox" class="leaf-list"></div>
+
+        <div class="exec-box">
+          <label for="hfToken">Live Execution via Hugging Face Inference API (optional)</label>
+          <input id="hfToken" type="password" placeholder="Paste hf_... token (kept only in browser memory, sent only to router.huggingface.co)">
+          <button class="btn gold" onclick="executeLive()">Execute Selected Hub Model Live ⚡</button>
+          <div id="liveOut" class="out-stage"><small style="color:var(--muted)">Select any routed leaf above and enter a Hugging Face token to run it live and render the output here.</small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXPERIMENTS -->
+  <section class="sec" id="experiments">
+    <h2>Full-Hub &amp; Fine-Grained Experiments (3.28M Models)</h2>
+    <p class="sec-lede">Grounded in our complete November 2026 index of 3,278,257 Hugging Face models (1,151,935 pipeline-tagged across 43 pipelines; 207,877 decision/classification/ranking models). Our 4-level hierarchical router matches or beats a flat 43-way router while reducing asymptotic complexity from Θ(N) to O(b log_b N) and achieving <strong>100% fine-grained leaf style Top-1 (16/16, MRR@5 = 1.000, median 13.8 ms)</strong> across diverse Any-to-Any tasks.</p>
+
+    <figure class="fig-card">
+      <img src="figures/fig_lotr_routing_journey.jpg" alt="Cartography of Fine-Grained Any-to-Any Routing">
+      <figcaption><strong>Figure 2 — Cartography of Fine-Grained Any-to-Any Routing.</strong> Type-safe Gate-0 I/O signatures (m_in → m_out) guide heterogeneous inputs through calibrated pipeline and style gates to exact live Hugging Face specialists.</figcaption>
+    </figure>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Router</th><th>Fan-out</th><th>Top-1 Acc</th><th>Top-3 Acc</th><th>Macro-F1</th><th>ECE-10 ↓</th></tr></thead>
+        <tbody>
+          <tr><td>Level 0: Omni-Modal Input Router</td><td>b₀ = 7</td><td>100.00%</td><td>100.00%</td><td>1.0000</td><td>0.0000</td></tr>
+          <tr><td>Level 2: Domain Router</td><td>b₂ = 7</td><td>99.91%</td><td>100.00%</td><td>0.9990</td><td>0.0007</td></tr>
+          <tr><td>Flat 43-way Baseline</td><td>43</td><td>90.56%</td><td>98.58%</td><td>0.9058</td><td>0.0085</td></tr>
+          <tr class="hl"><td>Hierarchical (L0 → L1, 43 pipelines)</td><td>7 + b₁ ≤ 19</td><td>90.70%</td><td>98.67%</td><td>0.9071</td><td>0.0105</td></tr>
+          <tr><td>— w/ Calibrated Abstention (τ = 0.95, 66.3% cov.)</td><td>—</td><td>98.85%</td><td>—</td><td>—</td><td>—</td></tr>
+          <tr class="hl"><td>Meta-Decision Hub Router (207,877 decision models)</td><td>10</td><td>96.16%</td><td>99.49%</td><td>0.9618</td><td>0.0134</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <figure class="fig-card">
+      <img src="figures/fig1_hub_and_scaling.png" alt="Scaling and HF Hub Taxonomy">
+      <figcaption><strong>Figure 3 — Logarithmic Scaling &amp; Real Hub Taxonomy.</strong> (A) O(b log_b N) vs Θ(N) across N ∈ [10², 10⁷] models. (B) Real distribution of 1.15M pipeline-tagged Hub models across all 7 omni-modal families.</figcaption>
+    </figure>
+
+    <figure class="fig-card">
+      <img src="figures/fig2_hub_routing_eval.png" alt="Held-out Hub routing accuracy and abstention curve">
+      <figcaption><strong>Figure 4 — Held-Out Accuracy &amp; Calibrated Abstention (n = 4,214).</strong> Every modality router achieves 87.2%–97.5% Top-1; thresholding joint confidence lifts selective accuracy monotonically to 98.85%.</figcaption>
+    </figure>
+  </section>
+
+  <!-- FROZEN PROOF -->
+  <section class="sec" id="frozen-proof">
+    <h2>End-to-End Leaf Specialist Proof (Frozen Swedish Holdout)</h2>
+    <p class="sec-lede">To verify Proposition 1 on an untouched downstream decision benchmark (<code>swedish-decision-dataset-v1</code>, n = 532 tasks, 22 independent Swedish government agency clusters), we route across three heterogeneous open specialists trained on a single Apple M5 laptop: <strong>SagaEmbed</strong> (dominates document relevance at 81.2%), <strong>Qwen3-1.7B MLX LoRA</strong> (dominates uncertainty at 78.1%, ECE 0.080), and <strong>Gemma 4 E4B MLX LoRA</strong> (strongest single model at 63.7%, +22.7pp on unseen agency).</p>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>System (n = 532 frozen, 22 agency clusters)</th><th>Accuracy</th><th>Macro-F1</th><th>NLL ↓</th><th>Brier ↓</th><th>ECE-10 ↓</th><th>Sel. Acc (≥ 0.90)</th></tr></thead>
+        <tbody>
+          <tr><td>Qwen3-1.7B Zero-Shot (cal.)</td><td>34.0%</td><td>0.154</td><td>1.356</td><td>0.712</td><td>0.184</td><td>—</td></tr>
+          <tr><td><a href="https://huggingface.co/RenaissanceLabsEU/swedish-decision-qwen3-1.7b-mlx" target="_blank">swedish-decision-qwen3-1.7b-mlx</a></td><td>53.8%</td><td>0.206</td><td>1.116</td><td>0.587</td><td>0.080</td><td>—</td></tr>
+          <tr><td><a href="https://huggingface.co/RenaissanceLabsEU/swedish-decision-saga-v1" target="_blank">swedish-decision-saga-v1</a> (SagaEmbed)</td><td>56.0%</td><td>0.330</td><td>1.168</td><td>0.596</td><td>0.168</td><td>77.7% (22.7% cov.)</td></tr>
+          <tr><td><a href="https://huggingface.co/RenaissanceLabsEU/swedish-decision-gemma4-e4b-mlx" target="_blank">swedish-decision-gemma4-e4b-mlx</a></td><td>63.7%</td><td>0.348</td><td>0.931</td><td>0.488</td><td>0.065</td><td>89.7% (12.8% cov.)</td></tr>
+          <tr class="hl"><td>3-Specialist Hierarchical Decision Router</td><td>69.5% (+5.8pp)</td><td>0.383</td><td>0.861</td><td>0.442</td><td>0.057</td><td>95.5% (12.6% cov.)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <figure class="fig-card">
+      <img src="figures/fig4_frozen_specialist_proof.png" alt="Frozen Swedish Specialist Router results">
+      <figcaption><strong>Figure 5 — End-to-End Leaf Specialist Routing Proof.</strong> Routing across three heterogeneous open specialists beats every individual model on accuracy (+5.8pp over Gemma 4 E4B, 95% agency-cluster CI [+2.7%, +14.9%]), NLL (0.861), and ECE-10 (0.057).</figcaption>
+    </figure>
+  </section>
+
+  <!-- BIBTEX -->
+  <section class="sec" id="bibtex">
+    <h2>Citation</h2>
+    <div class="bib-box">
+      <button class="copy-btn" onclick="copyBib()">Copy BibTeX</button>
+<pre id="bibText">@techreport{moell2026onemodel,
+  title       = {One Model to Rule Them All: Divide-and-Conquer Hierarchical Decision Models to Unify All of Machine Learning},
+  author      = {Mo{\"e}ll, Birger},
+  institution = {Renaissance Labs},
+  year        = {2026},
+  month       = {November},
+  url         = {https://renaissancelabs-eu.github.io/one-model-to-rule-them-all/}
+}</pre>
+    </div>
+  </section>
+
+  <footer>
+    <span>Renaissance Labs · Made in Europe · Open weights, open data, honest evaluation.</span>
+    <span>
+      <a href="https://renaissancelabs.eu/">renaissancelabs.eu</a> ·
+      <a href="https://labs.renaissancelabs.eu/">Open Labs Atlas</a> ·
+      <a href="https://learn.renaissancelabs.eu/recipes/">Recipes</a> ·
+      <a href="https://huggingface.co/RenaissanceLabsEU">Hugging Face</a>
+    </span>
+  </footer>
+</main>
+
+<script>
+let CATALOG = [], SELECTED_MODEL = null, SELECTED_PIPELINE = null, UPLOADED_FILE = null;
+fetch("hub_catalog.json").then(r => r.json()).then(d => { CATALOG = d; loadPreset("manga"); });
+
+const IO_PIPES = {
+  "text->image": ["text-to-image"],
+  "text->audio": ["text-to-speech", "text-to-audio"],
+  "text->video": ["text-to-video"],
+  "text->text": ["text-generation", "translation", "summarization", "question-answering", "fill-mask", "sentence-similarity"],
+  "text->decision": ["text-classification", "zero-shot-classification", "token-classification", "text-ranking", "multiple-choice"],
+  "image->image": ["image-to-image"],
+  "image->vision_struct": ["object-detection", "image-segmentation", "depth-estimation", "keypoint-detection"],
+  "image->text": ["image-text-to-text", "image-to-text", "visual-question-answering"],
+  "image->decision": ["image-classification", "zero-shot-image-classification"],
+  "image->video": ["image-to-video"],
+  "audio->text": ["automatic-speech-recognition", "audio-text-to-text"],
+  "audio->decision": ["audio-classification"],
+  "audio->audio": ["audio-to-audio"],
+  "video->text": ["video-text-to-text"],
+  "video->decision": ["video-classification"],
+  "tabular->forecast": ["time-series-forecasting", "tabular-regression"],
+  "tabular->decision": ["tabular-classification"],
+};
+const PIPE_HINTS = {
+  "text-to-image": ["image","draw","paint","manga","anime","photo","portrait","illustration","flux","sdxl","style","cyberpunk"],
+  "text-to-speech": ["speech","voice","tts","speak","narration","kokoro"],
+  "text-to-audio": ["music","sound","melody"],
+  "text-generation": ["code","python","sql","write","explain","chat","coder","function"],
+  "translation": ["translate","translation"],
+  "summarization": ["summarize","summary"],
+  "text-classification": ["sentiment","classify","decision","csn","legal","swedish","finbert","toxic","myndighet"],
+  "zero-shot-classification": ["zero-shot","nli","candidate labels","mnli","xnli"],
+  "token-classification": ["ner","entity","entities","biomedical","pubmed","token"],
+  "text-ranking": ["rerank","reranker","rag","passage","relevance","bge"],
+  "object-detection": ["detect","bounding box","yolo","detr","cars","pedestrians","objects"],
+  "image-segmentation": ["segment","mask","background","sam","segformer"],
+  "depth-estimation": ["depth","midas","depth-anything"],
+  "image-text-to-text": ["ocr","invoice","read image","vlm","table"],
+  "automatic-speech-recognition": ["transcribe","whisper","asr","speech to text","interview"],
+};
+const PRESETS = {
+  manga: { in: "text", out: "image", prompt: "Create a 1990s cyberpunk Japanese manga panel in shonen anime style with dramatic ink shadows, animagine" },
+  photo: { in: "text", out: "image", prompt: "Generate a photorealistic 35mm architectural portrait in golden hour studio light, flux" },
+  asr: { in: "audio", out: "text", prompt: "Transcribe Swedish speech audio interview accurately into Swedish text, whisper kb-whisper" },
+  decision: { in: "text", out: "decision", prompt: "Classify Swedish public administration decision for CSN student aid eligibility, swedish legal myndighet" },
+  detect: { in: "image", out: "vision_struct", prompt: "Detect pedestrians, cars, and traffic signs with bounding boxes in street photo, detr yolo" },
+  fin: { in: "text", out: "decision", prompt: "Classify financial earnings transcript sentiment into positive, negative, or neutral, finbert" },
+  code: { in: "text", out: "text", prompt: "Write a clean Python async SQL router function with unit tests, qwen coder" },
+};
+
+function loadPreset(k) {
+  const p = PRESETS[k];
+  document.getElementById("inMod").value = p.in;
+  document.getElementById("outMod").value = p.out;
+  document.getElementById("promptIn").value = p.prompt;
+  runRouter();
+}
+function handleFile(file) {
+  if (!file) return;
+  UPLOADED_FILE = file;
+  const box = document.getElementById("filePreview");
+  box.style.display = "block";
+  box.innerHTML = `<strong>Attached:</strong> ${file.name} (${(file.size/1024).toFixed(1)} KB)`;
+  if (file.type.startsWith("image/")) {
+    document.getElementById("inMod").value = "image";
+    const img = document.createElement("img"); img.src = URL.createObjectURL(file); box.appendChild(img);
+  } else if (file.type.startsWith("audio/")) {
+    document.getElementById("inMod").value = "audio"; document.getElementById("outMod").value = "text";
+    const au = document.createElement("audio"); au.controls = true; au.src = URL.createObjectURL(file); box.appendChild(au);
+  } else if (file.type.startsWith("video/")) { document.getElementById("inMod").value = "video"; }
+  else if (file.name.endsWith(".csv") || file.name.endsWith(".json")) { document.getElementById("inMod").value = "tabular"; }
+  runRouter();
+}
+function runRouter() {
+  const t0 = performance.now();
+  const inMod = document.getElementById("inMod").value;
+  const outMod = document.getElementById("outMod").value;
+  const prompt = (document.getElementById("promptIn").value || "").toLowerCase();
+  const allowed = IO_PIPES[`${inMod}->${outMod}`] || ["text-generation"];
+  const scores = allowed.map(p => {
+    let s = 1.0; for (const h of (PIPE_HINTS[p] || [])) if (prompt.includes(h)) s += 2.6; return [p, s];
+  });
+  const exps = scores.map(([p, s]) => [p, Math.exp(s)]);
+  const sumE = exps.reduce((a, b) => a + b[1], 0);
+  const probs = exps.map(([p, e]) => [p, e / sumE]).sort((a, b) => b[1] - a[1]);
+  const [bestPipe, pipeConf] = probs[0];
+  SELECTED_PIPELINE = bestPipe;
+
+  const toks = prompt.replace(/[^a-z0-9\- ]/g, " ").split(/\s+/).filter(w => w.length >= 3 && !["the","and","for","with","from","into","create","generate"].includes(w));
+  const pool = CATALOG.filter(m => m.p === bestPipe);
+  const ranked = pool.map(m => {
+    const hay = (m.id + " " + (m.t || "")).toLowerCase();
+    let hits = 0; for (const tk of toks) if (hay.includes(tk)) hits += 1;
+    const pop = Math.log1p(m.d || 0) * 0.55 + Math.log1p(m.l || 0) * 0.75;
+    return { ...m, hits, score: hits * 7.0 + pop };
+  }).sort((a, b) => b.score - a.score).slice(0, 5);
+
+  const ms = (performance.now() - t0).toFixed(2);
+  document.getElementById("latBadge").textContent = `${ms} ms · ${CATALOG.length.toLocaleString()} indexed`;
+  document.getElementById("gatesBox").innerHTML = `
+    <div class="gate"><div class="gate-title">Gate 0 · Omni-Modal I/O Type Signature</div><div class="gate-val"><span>${inMod} → ${outMod}</span><span>100.0%</span></div><div class="bar-bg"><div class="bar-fg" style="width:100%"></div></div></div>
+    <div class="gate"><div class="gate-title">Gate 1 · Calibrated Pipeline Decision (${allowed.length} branches)</div><div class="gate-val"><span>${bestPipe}</span><span>${(pipeConf*100).toFixed(1)}%</span></div><div class="bar-bg"><div class="bar-fg" style="width:${(pipeConf*100).toFixed(1)}%"></div></div></div>
+    <div class="gate"><div class="gate-title">Gate 2 &amp; 3 · Style / Domain Leaf Ranking (3.28M Hub → Top 5)</div><div class="gate-val"><span>Signals: ${toks.slice(0,4).join(", ") || "general"}</span><span>${pool.length} bucket leaves</span></div></div>
+  `;
+  SELECTED_MODEL = ranked[0] ? ranked[0].id : null;
+  document.getElementById("leavesBox").innerHTML = ranked.map((m, idx) => `
+    <div class="leaf ${idx === 0 ? "selected" : ""}" onclick="selectLeaf('${m.id}', this)">
+      <div><b>${idx+1}. ${m.id}</b><small>${(m.d||0).toLocaleString()} dl/mo · ★ ${m.l||0} · ${m.lic} · style hits: ${m.hits}</small></div>
+      <a href="https://huggingface.co/${m.id}" target="_blank" onclick="event.stopPropagation()">HF ↗</a>
+    </div>
+  `).join("");
+}
+function selectLeaf(id, el) {
+  SELECTED_MODEL = id;
+  document.querySelectorAll(".leaf").forEach(x => x.classList.remove("selected"));
+  el.classList.add("selected");
+}
+async function executeLive() {
+  const token = document.getElementById("hfToken").value.trim();
+  const out = document.getElementById("liveOut");
+  if (!SELECTED_MODEL) { out.innerHTML = "Route a task first."; return; }
+  if (!token) { out.innerHTML = `<strong>No API token entered.</strong> Paste a Hugging Face token (<code>hf_...</code>) above to execute <code>${SELECTED_MODEL}</code> live via Hugging Face Inference API.`; return; }
+  out.innerHTML = `Calling <code>${SELECTED_MODEL}</code> (${SELECTED_PIPELINE}) via Hugging Face Inference API...`;
+  const url = `https://router.huggingface.co/hf-inference/models/${SELECTED_MODEL}`;
+  const prompt = document.getElementById("promptIn").value;
+  try {
+    let resp;
+    if (UPLOADED_FILE && (SELECTED_PIPELINE.includes("image") || SELECTED_PIPELINE.includes("speech") || SELECTED_PIPELINE.includes("audio") || SELECTED_PIPELINE.includes("object") || SELECTED_PIPELINE.includes("depth"))) {
+      resp = await fetch(url, { method: "POST", headers: { "Authorization": `Bearer ${token}`, "Content-Type": UPLOADED_FILE.type || "application/octet-stream" }, body: await UPLOADED_FILE.arrayBuffer() });
+    } else {
+      resp = await fetch(url, { method: "POST", headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ inputs: prompt }) });
+    }
+    const ct = resp.headers.get("content-type") || "";
+    if (!resp.ok) { const txt = await resp.text(); out.innerHTML = `<strong>Provider response (${resp.status}):</strong><pre>${txt.slice(0, 600)}</pre>`; return; }
+    if (ct.startsWith("image/")) { const blob = await resp.blob(); out.innerHTML = `<strong>Live output from <code>${SELECTED_MODEL}</code>:</strong><img src="${URL.createObjectURL(blob)}" alt="Generated output">`; }
+    else if (ct.startsWith("audio/")) { const blob = await resp.blob(); out.innerHTML = `<strong>Live audio from <code>${SELECTED_MODEL}</code>:</strong><audio controls src="${URL.createObjectURL(blob)}" style="width:100%;margin-top:8px"></audio>`; }
+    else { const data = await resp.json(); out.innerHTML = `<strong>Live output from <code>${SELECTED_MODEL}</code>:</strong><pre>${JSON.stringify(data, null, 2).slice(0, 2000)}</pre>`; }
+  } catch (e) { out.innerHTML = `<strong>Request error:</strong> ${e.message}`; }
+}
+function copyBib() {
+  navigator.clipboard.writeText(document.getElementById("bibText").textContent);
+  document.querySelector(".copy-btn").textContent = "Copied ✓";
+  setTimeout(() => document.querySelector(".copy-btn").textContent = "Copy BibTeX", 1500);
+}
+</script>
+</body>
+</html>

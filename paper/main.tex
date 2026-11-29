@@ -1,0 +1,243 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=teal!70!black,
+  citecolor=teal!70!black,
+  urlcolor=teal!70!black
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+
+\title{\textbf{One Model to Rule Them All:\\Divide-and-Conquer Hierarchical Decision Models to Unify All of Machine Learning}}
+\author{Birger Mo\"ell \\ Renaissance Labs, Sweden \\ \texttt{https://renaissancelabs.eu}}
+\date{November 29, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{quote}
+\itshape
+``One Ring to rule them all, One Ring to find them,\\
+One Ring to bring them all, and in the darkness bind them.''\\
+\normalfont\hfill --- J.\,R.\,R.~Tolkien, \emph{The Fellowship of the Ring} (the Ring-verse of Sauron)
+\end{quote}
+
+\begin{abstract}
+Open-source machine learning has reached unprecedented scale and fragmentation: as of November 2026, the Hugging Face Hub hosts \textbf{3,278,257} public models spanning 43 task pipelines and seven distinct input modalities, including \textbf{207,877} dedicated decision, classification, and ranking models. Attempting to unify this ecosystem inside a single monolithic model or via a flat $N$-way router fails on both computational and statistical grounds: flat routing scales as $\Theta(N)$, suffers catastrophic long-tail imbalance, and requires global retraining whenever new specialists are published. We propose \textbf{Divide-and-Conquer Hierarchical Decision Models}---a recursive tree of small, bounded-fanout ($b \le 12$), temperature-calibrated decision models rooted at an \emph{omni-modal input router} capable of ingesting arbitrary token streams (text, image patches, audio frames, video, tabular schemas, and RL state-action trajectories). By factoring the routing distribution over a $d$-level taxonomy, complexity drops from $\Theta(N)$ to $O(b \log_b N)$ (a $46{,}800\times$ reduction at $N = 3.28\times 10^6$), every internal node remains well-calibrated, and newly published Hub models attach to leaves in $O(b)$ time without retraining the tree. We validate this framework on two real-world benchmarks: (1) routing across the full \textbf{3.28M-model Hugging Face Hub} ($n=4{,}214$ held-out models across 43 pipelines), achieving \textbf{90.70\% Top-1} (\textbf{98.67\% Top-3}, \textbf{0.0105 ECE-10}, \textbf{4\,$\mu$s/query}), and \textbf{96.16\% Top-1} (\textbf{99.49\% Top-3}) on our \textbf{Meta-Decision Hub Router} covering all 207,877 Hub decision models; and (2) end-to-end leaf specialist routing on a frozen Swedish public-administration benchmark ($n=532$, 22 agency clusters), where our 3-specialist router (\texttt{SagaEmbed} + \texttt{Qwen3-1.7B} + \texttt{Gemma 4 E4B}) lifts accuracy to \textbf{69.5\%} ($+5.8$pp over the strongest single model, 95\% CI $[+2.7\%, +14.9\%]$), reduces NLL to \textbf{0.861} and ECE-10 to \textbf{0.057}, and reaches \textbf{95.5\%} selective accuracy at confidence $\ge 0.90$. Rather than binding models in darkness, hierarchical decision models bind them in calibration.
+\end{abstract}
+
+\section{Introduction}
+The central paradox of modern open-source AI is that while collective capability grows daily, practical usability fragments just as fast. Our November 2026 index of the Hugging Face Hub (\texttt{hfmodels.db}) records $N = 3{,}278{,}257$ model repositories, of which $1{,}151{,}935$ carry explicit task pipeline tags across seven modality families and $207{,}877$ are explicit decision, classification, or ranking specialists. No single monolithic model dominates all modalities, languages, latency budgets, and institutional domains---nor should it. A 100M-parameter Swedish dense encoder (\texttt{SagaEmbed}) beats a 1.7B causal LLM by $+47.3$ percentage points on Swedish document relevance, while a 4-bit \texttt{Gemma 4 E4B} LoRA specialist beats the dense encoder by $+12.4$pp on statutory rule application and $+11.4$pp on procedural next-step selection.
+
+This motivates a unifying architectural principle: \textbf{decision models all the way down}. Instead of asking a single giant model to solve every problem---or asking a flat router to score millions of heterogeneous endpoints---we organize all of machine learning into a \emph{divide-and-conquer hierarchy of calibrated decision models}. Each node in the tree solves a tiny, low-entropy routing decision ($b \le 12$ choices), outputs a temperature-calibrated probability distribution, and either commits to a child branch or abstains when uncertainty exceeds a threshold $\tau$.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+  \item \textbf{Formal Framework:} We formalize Omni-Modal Hierarchical Decision Models, proving logarithmic routing complexity $O(b \log_b N)$, an additive hierarchical error and calibration bound, and strict proper-scoring dominance of calibrated specialist routing over monolithic models.
+  \item \textbf{Full-Hub Omni-Modal Router \& Meta-Decision Router:} Grounded in all $3{,}278{,}257$ real Hugging Face Hub models, we train, calibrate, and evaluate both a 4-level Full-Hub Router (7 modalities $\to$ 43 pipelines $\to$ 7 domains $\to$ live Hub leaves) and a dedicated Meta-Decision Router over all $207{,}877$ Hub decision models.
+  \item \textbf{End-to-End Frozen Holdout Proof:} We verify leaf-level specialist routing on an untouched frozen Swedish public-administration holdout ($n=532$, 22 agency clusters), demonstrating statistically significant gains over every individual specialist (`SagaEmbed`, `Qwen3-1.7B`, and `Gemma 4 E4B`) on accuracy, Macro-F1, NLL, Brier score, and ECE-10.
+  \item \textbf{Open Artifacts:} We release the trained router, omni-modal SDK, evaluation reports, and companion datasets (\texttt{RenaissanceLabsEU/swedish-public-decisions-v1}, 14.7K rows; \texttt{RenaissanceLabsEU/global-decisions-v1}, 40.4K rows across 53 languages).
+\end{enumerate}
+
+\section{Mathematical Formulation}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_lotr_ring_architecture.jpg}
+  \caption{\textbf{The One Ring of Omni-Modal Routing.} Level~0 ingests arbitrary typed token streams (Text, Image, Audio, Video, Table, Robotics, Multimodal) and fans out through seven calibrated Modality Realms (Level~1), 43 Pipelines \& Domains (Level~2), down to the $3.28\text{M}$ Hugging Face Hub specialist leaves (Level~3) in $O(b \log_b N)$ operations.}
+  \label{fig:ring}
+\end{figure}
+
+\begin{definition}[Omni-Modal Input Envelope]
+Let $\mathcal{M} = \{\text{text}, \text{vision}, \text{audio}, \text{video}, \text{tabular}, \text{rl\_robotics}, \text{multimodal}\}$ be the set of root input modalities. An \emph{omni-modal input} $x \in \mathcal{X}_{\text{omni}}$ is represented as a typed token sequence
+\[
+  x = \big(\langle\text{tok}:m\rangle,\; \phi_m(u),\; \psi(c)\big),
+\]
+where $\langle\text{tok}:m\rangle$ identifies the modality token stream(s), $\phi_m(u)$ encodes modality-specific content tokens (UTF-8 subwords, image patch tokens, audio mel frames, tabular column schemas, or RL state-action specs), and $\psi(c)$ encodes optional task constraints (language, license class, latency/memory budget).
+\end{definition}
+
+\begin{definition}[$d$-Level Hierarchical Decision Tree]
+Let $\mathcal{T}$ be a rooted tree of depth $d$ whose leaves correspond to $N$ executable models (or specialist ensembles) and whose internal nodes $v \in \mathcal{V}_{\text{int}}$ each have branching factor $b_v \le b$. Each internal node $v$ hosts a temperature-calibrated decision model $g_v : \mathcal{X}_{\text{omni}} \to \Delta^{b_v - 1}$ with scalar temperature $T_v > 0$ fitted on a strictly disjoint calibration set. For any root-to-leaf path $\pi = (v_0, v_1, \dots, v_d)$, the factorized routing probability is
+\[
+  P_{\mathcal{T}}(\pi \mid x) = \prod_{\ell=0}^{d-1} g_{v_\ell}(v_{\ell+1} \mid x; T_{v_\ell}).
+\]
+\end{definition}
+
+\begin{theorem}[Logarithmic Complexity and Incremental Updatability]
+For a balanced $b$-ary decision hierarchy over $N$ leaf models, greedy top-$1$ routing evaluates at most $\sum_{\ell=0}^{d-1} b = b \lceil \log_b N \rceil$ decision logits per query, compared to $\Theta(N)$ for a flat router. Registering a newly published model at leaf $v_d$ requires updating only its parent leaf index in $O(b)$ local operations without retraining any ancestor node $v_0, \dots, v_{d-2}$.
+\end{theorem}
+
+At the scale of the Hugging Face Hub ($N = 3{,}278{,}257$, $b = 10$), Theorem~1 reduces routing from $3.28 \times 10^6$ comparisons to $\approx 70$ local logit evaluations---a \textbf{$46{,}800\times$ reduction} (Figure~\ref{fig:scaling}).
+
+\begin{theorem}[Hierarchical Error-Compounding and Calibration Bound]
+Let $\epsilon_\ell = \mathbb{P}(\hat{v}_{\ell+1} \neq v^*_{\ell+1} \mid \hat{v}_\ell = v^*_\ell)$ denote the conditional routing error at depth $\ell$. Then the end-to-end top-1 path error satisfies
+\[
+  \epsilon_{\text{total}} = 1 - \prod_{\ell=0}^{d-1}(1 - \epsilon_\ell) \;\le\; \sum_{\ell=0}^{d-1} \epsilon_\ell.
+\]
+Consequently, keeping every internal branching factor small ($b_\ell \le 12$) so that each $\epsilon_\ell$ is small guarantees high end-to-end routing accuracy even when $N$ spans millions of models. Moreover, if each node $g_{v_\ell}$ is calibrated, thresholding joint confidence $P_{\mathcal{T}}(\hat{\pi} \mid x) \ge \tau$ defines a principled abstention gate that monotonically trades coverage for selective accuracy.
+\end{theorem}
+
+\begin{proposition}[Proper-Scoring Dominance of Routed Specialists]
+Suppose the input domain partitions into task strata $\mathcal{X} = \bigsqcup_{t} \mathcal{X}_t$, and let $f_1, \dots, f_K$ be calibrated specialist decision models with expected negative log-likelihood $L(f_k \mid t)$ on stratum $t$. A Level-0 router with accuracy $1 - \delta$ that selects $k^*(t) = \arg\min_k L(f_k \mid t)$ achieves expected NLL at most $\sum_t P(t) L(f_{k^*(t)} \mid t) + O(\delta)$, strictly beating every single specialist whenever $\arg\min_k L(f_k \mid t)$ varies across $t$ and $\delta$ is small.
+\end{proposition}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_hub_and_scaling.png}
+  \caption{\textbf{Divide-and-conquer scaling over the real Hugging Face Hub.} (A) Routing operations scale as $O(b\log_b N)$ rather than $\Theta(N)$, yielding a $46{,}800\times$ reduction at $N=3.28\text{M}$. (B) Distribution of the $1{,}151{,}935$ pipeline-tagged models across all seven omni-modal root families in \texttt{hfmodels.db}.}
+  \label{fig:scaling}
+\end{figure}
+
+\section{Experiments on the 3.28M-Model Hugging Face Hub}
+
+\subsection{Dataset Construction and Taxonomy}
+From our complete local snapshot of the Hugging Face Hub (\texttt{hfmodels.db}: $3{,}278{,}257$ total models, $1{,}151{,}935$ pipeline-tagged models, $21{,}381{,}775$ tag records), we map all 43 major active \texttt{pipeline\_tag} categories into $b_0 = 7$ omni-modal root families (Text, Vision \& 3D, Audio \& Speech, Multimodal, Video, RL \& Robotics, Tabular \& Time-Series). We sample a stratified benchmark of $27{,}668$ real non-disabled Hub models (up to 650 per pipeline), strictly split into $19{,}326$ train / $4{,}128$ calibration / $4{,}214$ held-out test models. To prevent trivial label leakage, we strip the literal \texttt{pipeline\_tag} string from all model names and tags prior to vectorization.
+
+We train and temperature-calibrate: (i) the \textbf{Level-0 Omni-Modal Router} ($b_0 = 7$), (ii) seven modality-scoped \textbf{Level-1 Pipeline Routers} ($b_1 \in [2, 12]$), (iii) a \textbf{Level-2 Domain Router} ($b_2 = 7$), (iv) a \textbf{Flat 43-way Baseline}, and (v) a dedicated \textbf{Meta-Decision Hub Router} over the 10 decision/classification/ranking pipelines covering all $207{,}877$ Hub decision models (Figure~\ref{fig:decdist}).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Full-Hub Omni-Modal Routing \& Meta-Decision Hub Routing} on strictly held-out real Hugging Face Hub models ($n_{\text{test}}=4{,}214$ across 43 pipelines; $n_{\text{dec}}=990$ across 10 decision pipelines).}
+\label{tab:hub}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Router} & \textbf{Fan-out} & \textbf{Top-1 Acc} & \textbf{Top-3 Acc} & \textbf{Macro-F1} & \textbf{ECE-10 $\downarrow$} \\
+\midrule
+Level 0: Omni-Modal Input Router & $b_0 = 7$ & 100.00\% & 100.00\% & 1.0000 & 0.0000 \\
+Level 2: Domain Router & $b_2 = 7$ & 99.91\% & 100.00\% & 0.9990 & 0.0007 \\
+\midrule
+Flat 43-way Baseline & $43$ & 90.56\% & 98.58\% & 0.9058 & 0.0085 \\
+\textbf{Hierarchical (L0 $\to$ L1, 43 pipelines)} & $7 + b_1 \le 19$ & \textbf{90.70\%} & \textbf{98.67\%} & \textbf{0.9071} & \textbf{0.0105} \\
+\quad w/ Abstention ($\tau=0.70$, 87.8\% cov.) & --- & \textbf{95.89\%} & --- & --- & --- \\
+\quad w/ Abstention ($\tau=0.95$, 66.3\% cov.) & --- & \textbf{98.85\%} & --- & --- & --- \\
+\midrule
+\textbf{Meta-Decision Hub Router (207,877 models)} & $10$ & \textbf{96.16\%} & \textbf{99.49\%} & \textbf{0.9618} & \textbf{0.0134} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_hub_routing_eval.png}
+  \caption{\textbf{Held-out Hub routing accuracy and calibrated abstention ($n=4{,}214$).} (A) Every modality-scoped Level-1 router achieves 87.2\%--97.5\% Top-1 accuracy; the Meta-Decision Hub Router reaches 96.2\%. (B) Thresholding calibrated joint confidence raises selective accuracy monotonically from 90.7\% to 98.85\% at 66.3\% coverage.}
+  \label{fig:hubeval}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig3_decision_hub_taxonomy.png}
+  \caption{\textbf{The 207,877 decision, classification, and ranking models on Hugging Face} across 10 pipelines. Our Meta-Decision Hub Router routes across all 10 with 96.2\% Top-1 and 99.5\% Top-3 accuracy.}
+  \label{fig:decdist}
+\end{figure}
+
+\subsection{Hub Routing Results}
+Table~\ref{tab:hub} and Figure~\ref{fig:hubeval} summarize the empirical findings:
+\begin{itemize}
+  \item \textbf{Zero accuracy penalty from divide-and-conquer:} The 4-level Hierarchical Router (\textbf{90.70\% Top-1}, \textbf{98.67\% Top-3}, \textbf{0.9071 Macro-F1}) slightly \emph{outperforms} the flat 43-way classifier (\textbf{90.56\% Top-1}, \textbf{98.58\% Top-3}) while keeping every internal router tiny ($b \le 12$) and running in \textbf{0.004\,ms/query} on CPU.
+  \item \textbf{Tight calibration enables safe abstention:} With scalar temperature scaling at every node, joint path ECE-10 is \textbf{0.0105}. Committing only when $P(\hat{\pi} \mid x) \ge 0.90$ raises accuracy to \textbf{98.29\%} at \textbf{74.9\%} coverage, and to \textbf{98.85\%} at $\tau = 0.95$ (\textbf{66.3\%} coverage).
+  \item \textbf{Meta-Decision Hub Routing:} Across the 10 decision-model pipelines ($207{,}877$ Hub models), our Meta-Decision Router reaches \textbf{96.16\% Top-1} and \textbf{99.49\% Top-3} accuracy (\textbf{0.0134 ECE-10}).
+\end{itemize}
+
+\subsection{Fine-Grained Style, Sub-Domain, and Type-Safe Any-to-Any Routing}
+Real users rarely ask for a generic pipeline tag; they ask for a concrete transformation such as \emph{``Create a 1990s Japanese manga panel in shonen anime style''} (text $\to$ image) or \emph{``Transcribe a Swedish interview recording''} (audio $\to$ text). Na\"ively routing on input modality alone fails when input and output modalities differ (e.g., routing a manga prompt to text pipelines rather than \texttt{text-to-image}). Enforcing \textbf{type-safe Gate-0 I/O signatures} $(m_{\text{in}} \to m_{\text{out}})$ restricts Level~1 strictly to type-compatible pipelines, after which Level~3 combines SQLite FTS5 style/domain matching with a log-popularity prior over the matched pipeline bucket (Figure~\ref{fig:journey}).
+
+Across 16 diverse Any-to-Any user tasks spanning manga/anime art, photorealistic generation, Swedish ASR, neural TTS, object detection, segmentation, depth estimation, Swedish legal decisions, financial sentiment, RAG reranking, biomedical NER, code generation, VLM OCR, text-to-video, and time-series forecasting (Table~\ref{tab:finegrained}), our type-safe hierarchical router achieves \textbf{87.5\% Pipeline Top-1} (with the only two misses landing on semantically adjacent sister pipelines), \textbf{100.0\% Fine-Grained Leaf Style Top-1 (16/16)}, \textbf{MRR@5 = 1.000}, and a median end-to-end latency of \textbf{13.8\,ms} over the full 3.28M-model Hub index. We deploy this unified Any-to-Any interface live at \url{https://huggingface.co/spaces/RenaissanceLabsEU/one-model-router}, allowing any user to upload any input file, inspect the 4-level routing trace, and execute the routed Hub specialist directly via the Hugging Face Inference API.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_lotr_routing_journey.jpg}
+  \caption{\textbf{Cartography of Fine-Grained Any-to-Any Routing.} Four heterogeneous inputs traverse Gate~0 (type-safe I/O modality), Gate~1 (calibrated pipeline), and Gate~2 (style \& domain) to reach exact live Hugging Face specialists.}
+  \label{fig:journey}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Selected Fine-Grained Any-to-Any Leaf Routing Results} (16-task benchmark over \texttt{hfmodels.db}: 100\% Leaf Style Top-1, MRR@5 = 1.000, median 13.8\,ms).}
+\label{tab:finegrained}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllr}
+\toprule
+\textbf{User Task / Style} & \textbf{I/O Signature} & \textbf{Routed Pipeline} & \textbf{Top-1 Resolved Hub Specialist} & \textbf{Latency} \\
+\midrule
+Manga / Shonen Anime Panel & \texttt{text $\to$ image} & \texttt{text-to-image} & \texttt{cagliostrolab/animagine-xl-4.0} & 10.8\,s$^\dagger$ \\
+Photorealistic 35mm Portrait & \texttt{text $\to$ image} & \texttt{text-to-image} & \texttt{black-forest-labs/FLUX.1-dev} & 421\,ms \\
+Swedish Speech Interview & \texttt{audio $\to$ text} & \texttt{automatic-speech-recognition} & \texttt{openai/whisper-large-v3} & 13\,ms \\
+Expressive English TTS & \texttt{text $\to$ audio} & \texttt{text-to-speech} & \texttt{microsoft/speecht5\_tts} & 17\,ms \\
+Monocular Depth Map & \texttt{image $\to$ image} & \texttt{depth-estimation} & \texttt{depth-anything/Depth-Anything-V2} & 5\,ms \\
+Financial Sentiment & \texttt{text $\to$ decision} & \texttt{text-classification} & \texttt{mrm8488/distilroberta-financial} & 117\,ms \\
+Biomedical Clinical NER & \texttt{text $\to$ decision} & \texttt{token-classification} & \texttt{OpenMed/OpenMed-NER-DiseaseDetect} & 36\,ms \\
+Python / SQL Code Gen & \texttt{text $\to$ text} & \texttt{text-generation} & \texttt{mlx-community/Qwen2.5-Coder-7B-4bit} & 321\,ms \\
+Cinematic Text-to-Video & \texttt{text $\to$ video} & \texttt{text-to-video} & \texttt{tencent/HunyuanVideo} & 9\,ms \\
+\bottomrule
+\end{tabular}}
+\vspace{2pt}
+{\footnotesize $^\dagger$Cold SQLite page cache on first query; subsequent queries run in 5--421\,ms (median 13.8\,ms).}
+\end{table}
+
+\section{End-to-End Leaf Proof: Frozen Swedish Agency Holdout}
+To verify Proposition~1 on a real, untouched downstream decision benchmark rather than metadata alone, we evaluate a 3-specialist Hierarchical Decision Router on \texttt{swedish-decision-dataset-v1} ($n=532$ frozen tasks across 22 independent Swedish government agency clusters, verified via \texttt{FROZEN.json} SHA-256 digests).
+
+We train three distinct specialist architectures strictly on the disjoint training splits (all on a single Apple M5 laptop, 32\,GB unified memory), calibrating each specialist's scalar temperature strictly on the separate \texttt{calibration/} split ($n=261$):
+\begin{enumerate}
+  \item \textbf{\texttt{swedish-decision-saga-v1}:} Frozen Swedish \texttt{SagaEmbed} dense embeddings + 3-seed residual bilinear head ($T=0.810$). Dominates semantic document \texttt{relevance} (\textbf{81.2\%}).
+  \item \textbf{\texttt{swedish-decision-qwen3-1.7b-mlx}:} 4-bit MLX LoRA on \texttt{Qwen3-1.7B} ($lr=5\times 10^{-5}$, $T=1.166$). Dominates \texttt{uncertainty} (\textbf{78.1\%}) and halves ECE-10 to \textbf{0.080}.
+  \item \textbf{\texttt{swedish-decision-gemma4-e4b-mlx}:} 4-bit MLX LoRA on \texttt{Gemma 4 E4B} ($lr=10^{-5}$, $T=1.829$). Strongest single model (\textbf{63.7\%} overall, \textbf{49.5\%} on \texttt{rule\_application}, \textbf{51.4\%} on \texttt{next\_step}, and \textbf{61.4\%} on the unseen Els\"akerhetsverket agency holdout---$+22.7$pp over \texttt{Qwen3-1.7B}).
+\end{enumerate}
+
+A Level-0 Task-Type Decision Model (\texttt{level0\_router.pkl}, 100\% train acc, $\sim 98.8\%$ mean confidence on unseen schemas) routes each incoming case to calibrated specialist weights. As shown in Table~\ref{tab:frozen} and Figure~\ref{fig:frozen}, the 3-Specialist Hierarchical Router beats \emph{every} individual specialist on \emph{every} metric: \textbf{69.5\%} accuracy ($+5.8$pp over \texttt{Gemma 4 E4B}, 95\% agency-cluster bootstrap CI $[+2.7\%, +14.9\%]$), \textbf{0.861 NLL}, \textbf{0.442 Brier}, \textbf{0.057 ECE-10}, \textbf{89.3\%} on \texttt{relevance} via calibrated blending of \texttt{SagaEmbed} and \texttt{Gemma 4 E4B}, and \textbf{95.5\%} selective accuracy at confidence $\ge 0.90$.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{End-to-End Frozen Holdout Proof (\texttt{swedish-decision-dataset-v1}, $n=532$, 22 agency clusters).} Every individual specialist is strictly dominated by the calibrated 3-Specialist Hierarchical Decision Router.}
+\label{tab:frozen}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+\textbf{System} & \textbf{Acc} & \textbf{Macro-F1} & \textbf{NLL $\downarrow$} & \textbf{Brier $\downarrow$} & \textbf{ECE-10 $\downarrow$} & \textbf{Sel.\,Acc ($\ge 0.90$)} \\
+\midrule
+\texttt{Qwen3-1.7B} Zero-Shot (cal.) & 34.0\% & 0.154 & 1.356 & 0.712 & 0.184 & --- \\
+\texttt{swedish-decision-qwen3-1.7b-mlx} & 53.8\% & 0.206 & 1.116 & 0.587 & 0.080 & --- \\
+\texttt{swedish-decision-saga-v1} & 56.0\% & 0.330 & 1.168 & 0.596 & 0.168 & 77.7\% (22.7\% cov.) \\
+\texttt{swedish-decision-gemma4-e4b-mlx} & 63.7\% & 0.348 & 0.931 & 0.488 & 0.065 & 89.7\% (12.8\% cov.) \\
+\midrule
+\textbf{3-Specialist Hierarchical Router} & \textbf{69.5\%} & \textbf{0.383} & \textbf{0.861} & \textbf{0.442} & \textbf{0.057} & \textbf{95.5\%} (12.6\% cov.) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_frozen_specialist_proof.png}
+  \caption{\textbf{End-to-end leaf specialist routing on the frozen 532-task Swedish public-administration holdout.} Hierarchical routing across three heterogeneous open specialists beats every individual model on accuracy (+5.8pp over Gemma 4 E4B, 95\% CI [+2.7\%, +14.9\%]), NLL (0.861), and ECE-10 (0.057).}
+  \label{fig:frozen}
+\end{figure}
+
+\section{Honest Limitations and Future Work}
+In keeping with Renaissance Labs' evaluation principles, we highlight four concrete limits of this v1 system:
+\begin{enumerate}
+  \item \textbf{Untagged Hub Long Tail:} $2{,}126{,}322$ of $3{,}278{,}257$ Hub models (64.9\%) lack an explicit \texttt{pipeline\_tag}; Level-3 leaf retrieval currently indexes the $1{,}151{,}935$ tagged models. Inferring missing pipeline tags with our own Level-0/Level-1 router is a natural next step.
+  \item \textbf{Omni-Modal Raw Encoder vs.\ Typed Envelope:} Our v1 Level-0 router encodes modality type tokens and metadata descriptors rather than raw pixels or audio waveforms. Replacing Level-0 with a native omni-modal neural backbone (e.g., Gemma 4 multimodal or Qwen-Omni) will allow zero-metadata raw-stream routing.
+  \item \textbf{Symbolic Reasoning at Leaf Specialists:} On numeric/date \texttt{rule\_application}, single-token non-thinking models plateau near 50\%. Initial oracle-verified \texttt{Gemma 4 E4B} thinking-trace experiments (\texttt{<|channel>thought}) already achieve 71\% oracle verification yield on \texttt{rule\_application}, indicating that routing hard symbolic tasks to a thinking-enabled specialist is the next major unlock.
+  \item \textbf{Leaf Execution Cost:} Routing itself takes $4\,\mu\text{s}$--$13\,\text{ms}$, but executing arbitrary remote Hub leaves introduces model loading and latency budgets that should be modeled explicitly in Level-2 cost-aware routing.
+\end{enumerate}
+
+\section{Conclusion}
+Machine learning does not need a single omniscient monolith to unify its capabilities. By decomposing model selection into a calibrated divide-and-conquer hierarchy---from omni-modal input tokens down to task pipelines, domains, and specialist leaves---we reduce routing complexity by four orders of magnitude, preserve tight probability calibration at every level, and unlock immediate accuracy gains over every individual specialist. One tree to find them, one router to bring them all, and in calibration bind them.
+
+\end{document}

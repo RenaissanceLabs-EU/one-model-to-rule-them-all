@@ -1,0 +1,266 @@
+{
+  "n_tasks": 16,
+  "pipeline_top1_acc": 0.875,
+  "leaf_style_top1_acc": 1.0,
+  "leaf_style_top5_acc": 1.0,
+  "leaf_mrr_at_5": 1.0,
+  "median_e2e_latency_ms": 13.8,
+  "tasks": [
+    {
+      "id": "manga-anime-style",
+      "domain_label": "Manga / Anime Art",
+      "io_pair": "text -> image",
+      "expected_pipeline": "text-to-image",
+      "routed_pipeline": "text-to-image",
+      "pipeline_correct": true,
+      "confidence": 1.0,
+      "leaf_match_rank": 1,
+      "latency_ms": 10802.9,
+      "top3_leaves": [
+        "cagliostrolab/animagine-xl-4.0",
+        "cagliostrolab/animagine-xl-3.1",
+        "cagliostrolab/animagine-xl-3.0"
+      ]
+    },
+    {
+      "id": "photorealistic-portrait",
+      "domain_label": "Photorealistic Image",
+      "io_pair": "text -> image",
+      "expected_pipeline": "text-to-image",
+      "routed_pipeline": "text-to-image",
+      "pipeline_correct": true,
+      "confidence": 1.0,
+      "leaf_match_rank": 1,
+      "latency_ms": 421.0,
+      "top3_leaves": [
+        "black-forest-labs/FLUX.1-dev",
+        "ntc-ai/SDXL-LoRA-slider.studio-lighting",
+        "black-forest-labs/FLUX.1-schnell"
+      ]
+    },
+    {
+      "id": "swedish-asr",
+      "domain_label": "Swedish Speech ASR",
+      "io_pair": "audio -> text",
+      "expected_pipeline": "automatic-speech-recognition",
+      "routed_pipeline": "automatic-speech-recognition",
+      "pipeline_correct": true,
+      "confidence": 0.9379,
+      "leaf_match_rank": 1,
+      "latency_ms": 12.8,
+      "top3_leaves": [
+        "openai/whisper-large-v3",
+        "openai/whisper-large-v3-turbo",
+        "KBLab/wav2vec2-large-voxrex-swedish"
+      ]
+    },
+    {
+      "id": "english-tts-voice",
+      "domain_label": "Neural TTS",
+      "io_pair": "text -> audio",
+      "expected_pipeline": "text-to-speech",
+      "routed_pipeline": "text-to-speech",
+      "pipeline_correct": true,
+      "confidence": 0.9971,
+      "leaf_match_rank": 1,
+      "latency_ms": 17.4,
+      "top3_leaves": [
+        "microsoft/speecht5_tts",
+        "myshell-ai/MeloTTS-English",
+        "hexgrad/Kokoro-82M"
+      ]
+    },
+    {
+      "id": "street-object-detection",
+      "domain_label": "Object Detection",
+      "io_pair": "image -> image",
+      "expected_pipeline": "object-detection",
+      "routed_pipeline": "object-detection",
+      "pipeline_correct": true,
+      "confidence": 0.8341,
+      "leaf_match_rank": 1,
+      "latency_ms": 15.6,
+      "top3_leaves": [
+        "Enos-123/traffic-accident-detection-yolo11x",
+        "TahaDouaji/detr-doc-table-detection",
+        "morsetechlab/yolov11-license-plate-detection"
+      ]
+    },
+    {
+      "id": "image-segmentation-sam",
+      "domain_label": "Image Segmentation",
+      "io_pair": "image -> image",
+      "expected_pipeline": "image-segmentation",
+      "routed_pipeline": "image-segmentation",
+      "pipeline_correct": true,
+      "confidence": 0.853,
+      "leaf_match_rank": 1,
+      "latency_ms": 9.9,
+      "top3_leaves": [
+        "mattmdjaga/segformer_b2_clothes",
+        "onnx-community/mediapipe_selfie_segmentation_landscape",
+        "nvidia/segformer-b0-finetuned-ade-512-512"
+      ]
+    },
+    {
+      "id": "depth-map-3d",
+      "domain_label": "Depth Estimation",
+      "io_pair": "image -> image",
+      "expected_pipeline": "depth-estimation",
+      "routed_pipeline": "depth-estimation",
+      "pipeline_correct": true,
+      "confidence": 1.0,
+      "leaf_match_rank": 1,
+      "latency_ms": 4.9,
+      "top3_leaves": [
+        "depth-anything/Depth-Anything-V2-Metric-Indoor-Small-hf",
+        "depth-anything/Depth-Anything-V2-Metric-Indoor-Large-hf",
+        "depth-anything/Depth-Anything-V2-Metric-Indoor-Base-hf"
+      ]
+    },
+    {
+      "id": "swedish-legal-decision",
+      "domain_label": "Swedish Legal Decision",
+      "io_pair": "text -> decision",
+      "expected_pipeline": "text-classification",
+      "routed_pipeline": "zero-shot-classification",
+      "pipeline_correct": false,
+      "confidence": 0.5135,
+      "leaf_match_rank": 1,
+      "latency_ms": 10.6,
+      "top3_leaves": [
+        "KBLab/megatron-bert-large-swedish-cased-165-zero-shot",
+        "MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7",
+        "DAMO-NLP-SG/zero-shot-classify-SSTuning-base"
+      ]
+    },
+    {
+      "id": "zero-shot-eu-routing",
+      "domain_label": "Zero-Shot NLI",
+      "io_pair": "text -> decision",
+      "expected_pipeline": "zero-shot-classification",
+      "routed_pipeline": "zero-shot-classification",
+      "pipeline_correct": true,
+      "confidence": 0.975,
+      "leaf_match_rank": 1,
+      "latency_ms": 5.2,
+      "top3_leaves": [
+        "AyoubChLin/distilbert-base-multilingual-cased-zeroshot-nli",
+        "MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7",
+        "MoritzLaurer/deberta-v3-large-zeroshot-v2.0"
+      ]
+    },
+    {
+      "id": "financial-sentiment",
+      "domain_label": "Financial Sentiment",
+      "io_pair": "text -> decision",
+      "expected_pipeline": "text-classification",
+      "routed_pipeline": "text-classification",
+      "pipeline_correct": true,
+      "confidence": 0.831,
+      "leaf_match_rank": 1,
+      "latency_ms": 117.1,
+      "top3_leaves": [
+        "mrm8488/distilroberta-finetuned-financial-news-sentiment-analysis",
+        "ahmedrachid/FinancialBERT-Sentiment-Analysis",
+        "ProsusAI/finbert"
+      ]
+    },
+    {
+      "id": "rerank-rag-docs",
+      "domain_label": "RAG Reranking",
+      "io_pair": "text -> decision",
+      "expected_pipeline": "text-ranking",
+      "routed_pipeline": "text-ranking",
+      "pipeline_correct": true,
+      "confidence": 0.9628,
+      "leaf_match_rank": 1,
+      "latency_ms": 6.0,
+      "top3_leaves": [
+        "dranreb1660/medimaven-reranker-bge-cross-encoder",
+        "cross-encoder/merged-bge-reranker-large",
+        "hotchpotch/japanese-reranker-cross-encoder-small-v1"
+      ]
+    },
+    {
+      "id": "biomedical-ner",
+      "domain_label": "Biomedical NER",
+      "io_pair": "text -> decision",
+      "expected_pipeline": "token-classification",
+      "routed_pipeline": "token-classification",
+      "pipeline_correct": true,
+      "confidence": 0.9585,
+      "leaf_match_rank": 1,
+      "latency_ms": 36.3,
+      "top3_leaves": [
+        "OpenMed/OpenMed-NER-DiseaseDetect-SuperClinical-434M",
+        "alvaroalon2/biobert_diseases_ner",
+        "OpenMed/OpenMed-NER-DiseaseDetect-PubMed-v2-109M"
+      ]
+    },
+    {
+      "id": "python-code-gen",
+      "domain_label": "Code Generation",
+      "io_pair": "text -> text",
+      "expected_pipeline": "text-generation",
+      "routed_pipeline": "text-generation",
+      "pipeline_correct": true,
+      "confidence": 0.4059,
+      "leaf_match_rank": 1,
+      "latency_ms": 321.1,
+      "top3_leaves": [
+        "mlx-community/Qwen2.5-Coder-7B-Instruct-4bit",
+        "Qwen/Qwen3-Coder-30B-A3B-Instruct",
+        "Qwen/Qwen2.5-Coder-7B-Instruct"
+      ]
+    },
+    {
+      "id": "document-vlm-ocr",
+      "domain_label": "Document VLM / OCR",
+      "io_pair": "image -> text",
+      "expected_pipeline": "image-text-to-text",
+      "routed_pipeline": "image-to-text",
+      "pipeline_correct": false,
+      "confidence": 0.765,
+      "leaf_match_rank": 1,
+      "latency_ms": 14.8,
+      "top3_leaves": [
+        "sherif1313/Arabic-handwritten-OCR-4bit-Qwen2.5-VL-3B-v2",
+        "microsoft/trocr-base-handwritten",
+        "microsoft/trocr-small-handwritten"
+      ]
+    },
+    {
+      "id": "video-generation",
+      "domain_label": "Text-to-Video",
+      "io_pair": "text -> video",
+      "expected_pipeline": "text-to-video",
+      "routed_pipeline": "text-to-video",
+      "pipeline_correct": true,
+      "confidence": 1.0,
+      "leaf_match_rank": 1,
+      "latency_ms": 8.6,
+      "top3_leaves": [
+        "tencent/HunyuanVideo",
+        "Wan-AI/Wan2.1-T2V-14B",
+        "QuantStack/Wan2.2-T2V-A14B-GGUF"
+      ]
+    },
+    {
+      "id": "time-series-forecast",
+      "domain_label": "Time-Series Forecast",
+      "io_pair": "tabular -> forecast",
+      "expected_pipeline": "time-series-forecasting",
+      "routed_pipeline": "time-series-forecasting",
+      "pipeline_correct": true,
+      "confidence": 0.9595,
+      "leaf_match_rank": 1,
+      "latency_ms": 4.7,
+      "top3_leaves": [
+        "keras-io/timeseries_forecasting_for_weather",
+        "google/timesfm-2.5-200m-transformers",
+        "google/timesfm-2.5-200m-pytorch"
+      ]
+    }
+  ]
+}

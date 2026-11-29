@@ -1,0 +1,137 @@
+{
+  "hub_stats": {
+    "total_hub_models": 3278257,
+    "tagged_hub_models": 1151935,
+    "untagged_hub_models": 2126322,
+    "modality_hub_counts": {
+      "multimodal": 67839,
+      "audio": 64275,
+      "vision": 171849,
+      "text": 708937,
+      "video": 7636,
+      "rl_robotics": 123951,
+      "tabular_timeseries": 3382
+    },
+    "decision_hub_counts": {
+      "text-classification": 129445,
+      "token-classification": 31842,
+      "image-classification": 30807,
+      "audio-classification": 5588,
+      "video-classification": 2302,
+      "zero-shot-image-classification": 2300,
+      "text-ranking": 1592,
+      "multiple-choice": 1499,
+      "tabular-classification": 1444,
+      "zero-shot-classification": 1058
+    },
+    "total_decision_models": 207877,
+    "num_modalities": 7,
+    "num_pipelines": 43,
+    "sampled_rows": 27668
+  },
+  "splits": {
+    "train": 19326,
+    "calibration": 4128,
+    "test": 4214
+  },
+  "level0_omni_modal": {
+    "branching_factor": 7,
+    "accuracy": 1.0,
+    "ece_10": 0.0,
+    "temperature": 0.2
+  },
+  "level1_per_modality": {
+    "audio": {
+      "accuracy": 0.9192,
+      "n_test": 495,
+      "branching_factor": 5,
+      "temperature": 0.532
+    },
+    "multimodal": {
+      "accuracy": 0.9033,
+      "n_test": 662,
+      "branching_factor": 7,
+      "temperature": 0.577
+    },
+    "rl_robotics": {
+      "accuracy": 0.9747,
+      "n_test": 198,
+      "branching_factor": 2,
+      "temperature": 1.063
+    },
+    "tabular_timeseries": {
+      "accuracy": 0.8721,
+      "n_test": 297,
+      "branching_factor": 3,
+      "temperature": 0.511
+    },
+    "text": {
+      "accuracy": 0.8906,
+      "n_test": 1188,
+      "branching_factor": 12,
+      "temperature": 0.601
+    },
+    "video": {
+      "accuracy": 0.9327,
+      "n_test": 297,
+      "branching_factor": 3,
+      "temperature": 0.577
+    },
+    "vision": {
+      "accuracy": 0.9118,
+      "n_test": 1077,
+      "branching_factor": 11,
+      "temperature": 0.577
+    }
+  },
+  "level2_domain": {
+    "branching_factor": 7,
+    "accuracy": 0.9991,
+    "ece_10": 0.0007
+  },
+  "end_to_end_hierarchical": {
+    "top1_accuracy": 0.907,
+    "top3_accuracy": 0.9867,
+    "macro_f1": 0.9071,
+    "ece_10": 0.0105,
+    "latency_ms_per_query": 0.0037,
+    "selective_accuracy": {
+      "0.5": {
+        "coverage": 0.9608,
+        "accuracy": 0.9274
+      },
+      "0.7": {
+        "coverage": 0.878,
+        "accuracy": 0.9589
+      },
+      "0.85": {
+        "coverage": 0.7952,
+        "accuracy": 0.9788
+      },
+      "0.9": {
+        "coverage": 0.7494,
+        "accuracy": 0.9829
+      },
+      "0.95": {
+        "coverage": 0.6628,
+        "accuracy": 0.9885
+      }
+    }
+  },
+  "flat_43way_baseline": {
+    "top1_accuracy": 0.9056,
+    "top3_accuracy": 0.9858,
+    "macro_f1": 0.9058,
+    "ece_10": 0.0085,
+    "latency_ms_per_query": 0.0008,
+    "train_sec": 16.57
+  },
+  "meta_decision_hub_router": {
+    "num_hub_decision_models": 207877,
+    "n_test": 990,
+    "top1_accuracy": 0.9616,
+    "top3_accuracy": 0.9949,
+    "macro_f1": 0.9618,
+    "ece_10": 0.0134
+  }
+}
