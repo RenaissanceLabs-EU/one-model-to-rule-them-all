@@ -346,6 +346,46 @@
     </figure>
   </section>
 
+  <!-- EXTENDED EXPERIMENTS 1-5 -->
+  <section class="sec" id="extended-experiments">
+    <h2>Extended Empirical Validation (Experiments 1–5)</h2>
+    <p class="sec-lede">Five additional experiments stress-test our scaling law, baseline comparisons (Dense Retrieval, Hybrid, and LLM-as-Router), 220-task multilingual/OOD robustness, live end-to-end execution on Apple Silicon (M5), and zero-retrain catalog evolution.</p>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Experiment</th><th>Benchmark / Scope</th><th>Key Result</th><th>Speed / Memory Advantage</th></tr></thead>
+        <tbody>
+          <tr class="hl"><td><strong>Exp 1 — Scaling Law</strong></td><td>N = 10² → 3,278,257 HF models (256-d potion-128M)</td><td>Flat at 0.52 ms &amp; 13.6 MB (vs 83.3 ms &amp; 3.20 GB flat scan)</td><td><strong>159.8× faster, 235.6× less RAM</strong></td></tr>
+          <tr><td><strong>Exp 2A — Hub Baselines</strong></td><td>1,549 held-out Hub models (43 pipelines)</td><td>Hybrid (Hierarchy + Dense): <strong>94.96% Top-1 / 99.55% Top-3</strong></td><td>0.46 ms (181× faster than 1-NN, 367× vs Qwen3-0.6B)</td></tr>
+          <tr><td><strong>Exp 2B — User Queries</strong></td><td>160 real queries (fine-grained + noisy + 5 langs)</td><td>Gate-0 + Multilingual MiniLM-L12: <strong>91.87% Top-1</strong> (97.5% multiling.)</td><td>9.26 ms (16× faster, +30.0pp vs Qwen3-0.6B)</td></tr>
+          <tr><td><strong>Exp 3 — 220-Task Stress Test</strong></td><td>80 niche + 40 noisy + 40 multiling. + 30 omni + 30 OOD</td><td>100% omni-modal disambig. (vs 0% text-only); <strong>0.959 OOD AUROC</strong></td><td>97.6% selective acc @ conf ≥ 0.50</td></tr>
+          <tr class="hl"><td><strong>Exp 4 — Live E2E Execution</strong></td><td>80 verifiable tasks executed live on Apple M5</td><td>Routed Specialist: <strong>85.0%</strong> vs Monolithic Qwen3-0.6B <strong>67.5%</strong> (+17.5pp, 0% regret)</td><td><strong>1.45× faster, 2.44× fewer active params</strong></td></tr>
+          <tr><td><strong>Exp 5 — Dynamic Hub</strong></td><td>Beam k∈{1,2,3} + temporal holdout (post-2026-09-13)</td><td>Beam k=2 recovers +2.41pp Top-3; zero-retrain future Top-3 = 85.5%</td><td>1,000 leaves inserted in <strong>7.2 ms (6,557× faster)</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <figure class="fig-card">
+      <img src="figures/fig_exp1_scaling_law.png" alt="Experiment 1 Empirical Scaling Law across 3.28M HF models">
+      <figcaption><strong>Figure 6 — Experiment 1: Empirical Scaling Law (10² → 3.28M Models).</strong> Above N ≈ 30k, flat dense search scales linearly to 83.3 ms and 3.20 GB RAM, while our 4-level hierarchy with composite B-tree leaf indexing stays flat at 0.52 ms and 13.6 MB.</figcaption>
+    </figure>
+
+    <figure class="fig-card">
+      <img src="figures/fig_exp2_baselines.png" alt="Experiment 2 Head-to-Head Router Baselines">
+      <figcaption><strong>Figure 7 — Experiment 2: Head-to-Head Router Baselines.</strong> Hybrid hierarchical-dense routing dominates the Hub catalog Pareto frontier (95.0% Top-1 at 0.46 ms), and multilingual dense nodes lift messy real-world user queries by +30pp over zero-shot Qwen3-0.6B at 16× lower latency.</figcaption>
+    </figure>
+
+    <figure class="fig-card">
+      <img src="figures/fig_exp3_5_ood_and_evolution.png" alt="Experiments 3 and 5 220-task stress test, OOD abstention, beam recovery and dynamic evolution">
+      <figcaption><strong>Figure 8 — Experiments 3 &amp; 5: 220-Task Stress Test, OOD Abstention &amp; Dynamic Evolution.</strong> (A) Breakdown across all 5 slices including 100% omni-modal disambiguation and 0.959 OOD AUROC. (B) Soft beam recovery (k=2,3) and 7.2 ms zero-retrain insertion of 1,000 new Hub models.</figcaption>
+    </figure>
+
+    <figure class="fig-card">
+      <img src="figures/fig_exp4_end_to_end.png" alt="Experiment 4 Live End-to-End Execution vs Monolithic Generalist">
+      <figcaption><strong>Figure 9 — Experiment 4: Live End-to-End Execution (80 Verifiable Tasks on M5).</strong> Routing to lightweight HF specialists beats the monolithic Qwen3-0.6B generalist by +17.5pp (85.0% vs 67.5%, 0.0% routing regret) while cutting latency 1.45× and active parameters 2.44×.</figcaption>
+    </figure>
+  </section>
+
   <!-- BIBTEX -->
   <section class="sec" id="bibtex">
     <h2>Citation</h2>
