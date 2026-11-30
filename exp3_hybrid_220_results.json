@@ -1,0 +1,64 @@
+{
+  "total_tasks": 220,
+  "slice_a_finegrained": {
+    "n": 80,
+    "pipeline_top1": 0.9125,
+    "pipeline_top3": 1.0,
+    "mean_conf": 0.7247,
+    "p50_ms": 47.51,
+    "leaf_keyword_hit_rate": 0.725
+  },
+  "slice_b_implicit_noisy": {
+    "n": 40,
+    "pipeline_top1": 0.825,
+    "pipeline_top3": 0.975,
+    "mean_conf": 0.653,
+    "p50_ms": 9.65
+  },
+  "slice_c_multilingual": {
+    "n": 40,
+    "pipeline_top1": 0.975,
+    "pipeline_top3": 0.975,
+    "mean_conf": 0.6437,
+    "p50_ms": 8.78
+  },
+  "slice_d_omni_disambiguation": {
+    "n": 30,
+    "omni_modal_l0_acc": 1.0,
+    "text_only_l0_acc": 0.0,
+    "disambiguation_gain": 1.0
+  },
+  "slice_e_ood_abstention": {
+    "n_id": 160,
+    "n_ood": 30,
+    "mean_id_max_cos": 0.487,
+    "mean_ood_max_cos": 0.1994,
+    "id_vs_ood_auroc": 0.959,
+    "threshold": 0.35,
+    "id_accept_rate": 0.8187,
+    "ood_reject_rate": 0.9
+  },
+  "overall_abc_160": {
+    "pipeline_top1": 0.9062,
+    "ece_10": 0.2219,
+    "selective_accuracy": {
+      "0.5": {
+        "coverage": 0.7812,
+        "accuracy": 0.976
+      },
+      "0.7": {
+        "coverage": 0.475,
+        "accuracy": 1.0
+      },
+      "0.85": {
+        "coverage": 0.275,
+        "accuracy": 1.0
+      },
+      "0.9": {
+        "coverage": 0.2562,
+        "accuracy": 1.0
+      }
+    }
+  },
+  "elapsed_s": 80.24
+}

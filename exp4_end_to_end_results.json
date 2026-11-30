@@ -1,0 +1,64 @@
+{
+  "overall": {
+    "n_total": 80,
+    "router_top1": 0.6875,
+    "monolithic_acc": 0.675,
+    "routed_acc": 0.85,
+    "oracle_acc": 0.85,
+    "routing_regret": 0.0,
+    "acc_gain_routed_vs_monolithic": 0.175,
+    "monolithic_mean_ms": 225.72,
+    "routed_mean_ms": 155.52,
+    "speedup_vs_monolithic": 1.45,
+    "monolithic_params_m": 596.0,
+    "routed_mean_params_m": 244.6,
+    "param_reduction_factor": 2.44
+  },
+  "per_pipeline": {
+    "text-ranking": {
+      "n": 20,
+      "router_top1": 0.95,
+      "monolithic_acc": 0.7,
+      "routed_acc": 1.0,
+      "oracle_acc": 1.0,
+      "routing_regret": 0.0,
+      "monolithic_p50_ms": 140.3,
+      "routed_p50_ms": 63.9,
+      "mean_routed_params_m": 51.4
+    },
+    "sentence-similarity": {
+      "n": 20,
+      "router_top1": 0.8,
+      "monolithic_acc": 0.9,
+      "routed_acc": 1.0,
+      "oracle_acc": 1.0,
+      "routing_regret": 0.0,
+      "monolithic_p50_ms": 126.06,
+      "routed_p50_ms": 37.94,
+      "mean_routed_params_m": 213.4
+    },
+    "zero-shot-classification": {
+      "n": 20,
+      "router_top1": 1.0,
+      "monolithic_acc": 0.6,
+      "routed_acc": 0.9,
+      "oracle_acc": 0.9,
+      "routing_regret": 0.0,
+      "monolithic_p50_ms": 128.57,
+      "routed_p50_ms": 45.64,
+      "mean_routed_params_m": 117.7
+    },
+    "text-generation": {
+      "n": 20,
+      "router_top1": 0.0,
+      "monolithic_acc": 0.5,
+      "routed_acc": 0.5,
+      "oracle_acc": 0.5,
+      "routing_regret": 0.0,
+      "monolithic_p50_ms": 435.4,
+      "routed_p50_ms": 420.13,
+      "mean_routed_params_m": 596.0
+    }
+  },
+  "elapsed_s": 43.6
+}

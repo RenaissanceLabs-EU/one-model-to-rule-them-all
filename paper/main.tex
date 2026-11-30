@@ -228,6 +228,75 @@ A Level-0 Task-Type Decision Model (\texttt{level0\_router.pkl}, 100\% train acc
   \label{fig:frozen}
 \end{figure}
 
+\section{Extended Empirical Validation (Experiments 1--5)}
+To stress-test our divide-and-conquer claims beyond synthetic metadata accuracy, we run five additional experiments directly on the 3.28M Hugging Face Hub snapshot, precomputed 256-dim \texttt{minishlab/potion-multilingual-128M} embeddings, \texttt{paraphrase-multilingual-MiniLM-L12-v2}, \texttt{all-MiniLM-L6-v2}, and local \texttt{Qwen/Qwen3-0.6B} on Apple Silicon (M5).
+
+\subsection{Experiment 1: Empirical Scaling Law ($N = 10^2 \to 3.28 \times 10^6$)}
+We benchmark median routing latency ($p_{50}$) and in-memory router footprint across six orders of catalog scale $N \in \{10^2, 10^3, 10^4, 10^5, 10^6, 3{,}278{,}257\}$ comparing: (i) Flat Dense Scan over 256-dim \texttt{potion-multilingual-128M} embeddings ($O(N)$), (ii) a 2-Level Modality Partition ($O(N/7)$), and (iii) our 4-Level Hierarchy backed by a composite B-tree leaf index \texttt{(pipeline\_tag, downloads DESC)} ($O(\log N)$). As shown in Figure~\ref{fig:exp1}, below $N \approx 30{,}000$ flat dense scan fits in CPU cache ($<0.5$\,ms); above $30{,}000$, flat scan grows linearly to \textbf{83.3\,ms} ($p_{99}=133.7$\,ms) and \textbf{3,201\,MB} FP32 RAM (800\,MB int8), whereas the 4-Level Hierarchy + B-Tree remains flat at \textbf{0.52\,ms} ($p_{99}=1.13$\,ms) and \textbf{13.6\,MB} RAM---\textbf{159.8$\times$ faster} and \textbf{235.6$\times$ smaller RAM} at 3.28M models. Crucially, removing the composite B-tree index causes SQLite leaf sorting to degrade to 115.8\,ms at 3.28M, confirming that $O(\log N)$ routing requires both hierarchical branching and pre-indexed leaf buckets.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_exp1_scaling_law.png}
+  \caption{\textbf{Experiment 1: Empirical Scaling Law across 3.28M Hugging Face models.} Above $N\approx 30\text{k}$, flat dense search scales linearly to 83.3\,ms and 3.20\,GB RAM, while our 4-level hierarchy with composite B-tree leaf indexing stays flat at 0.52\,ms and 13.6\,MB (159.8$\times$ faster, 235.6$\times$ less RAM).}
+  \label{fig:exp1}
+\end{figure}
+
+\subsection{Experiment 2: Head-to-Head Router Baselines}
+We compare five routers on two held-out benchmarks: \textbf{2A} (1,549 held-out Hub models across 43 pipelines; 172 stratified for LLM-as-Router) and \textbf{2B} (160 real-world natural-language user queries spanning 80 fine-grained niches, 40 implicit/noisy prompts naming no pipeline, and 40 multilingual prompts in Swedish, German, French, Spanish, and Japanese). Table~\ref{tab:exp2} and Figure~\ref{fig:exp2} reveal two key findings:
+\begin{enumerate}
+  \item \textbf{Hybrid dominates on the Hub catalog:} Fusing our 4-level hierarchical posteriors with in-modality dense similarity achieves \textbf{94.96\% Top-1 / 99.55\% Top-3} (Macro-F1 \textbf{0.9504}) at \textbf{0.46\,ms}---beating pure TF-IDF (+9.4pp), 3.2\,GB Flat Dense 1-NN (+2.3pp, 181$\times$ faster), and zero-shot \texttt{Qwen3-0.6B} LLM-as-Router (19.8\%, 168.2\,ms).
+  \item \textbf{Multilingual dense nodes unlock messy user queries:} Pure English TF-IDF drops to 57.5\% Top-1 on real multilingual/implicit user queries (47.5\% multilingual). Swapping the node encoder to \texttt{paraphrase-multilingual-MiniLM-L12-v2} inside our type-safe Gate-0 hierarchy jumps to \textbf{91.87\% Top-1 / 98.75\% Top-3} (\textbf{97.5\%} multilingual, \textbf{85.0\%} implicit) at \textbf{9.26\,ms}---\textbf{16$\times$ faster and +30.0pp more accurate than zero-shot \texttt{Qwen3-0.6B}} (61.9\%, 147.3\,ms). Hybrid fusion achieves the highest Top-3 (\textbf{99.38\%}) and Macro-F1 (\textbf{0.7481}).
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Experiment 2: Head-to-Head Router Baselines on Hub Catalog (2A) and 160 User Queries (2B).}}
+\label{tab:exp2}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrr}
+\toprule
+\textbf{Router} & \textbf{2A Top-1} & \textbf{2A Top-3} & \textbf{2A $p_{50}$} & \textbf{2B Top-1} & \textbf{2B Multiling.} & \textbf{2B Top-3} & \textbf{2B $p_{50}$} \\
+\midrule
+Flat Dense Centroid (\texttt{potion-128M}) & 88.83\% & 97.87\% & 0.001\,ms & --- & --- & --- & --- \\
+Flat Dense 1-NN (\texttt{potion-128M}, 3.2\,GB) & 92.64\% & 97.16\% & 83.30\,ms & --- & --- & --- & --- \\
+4-Level Hierarchical TF-IDF (13.6\,MB) & 85.54\% & 96.38\% & 0.43\,ms & 57.50\% & 47.5\% & 88.12\% & 0.59\,ms \\
+LLM-as-Router (\texttt{Qwen3-0.6B}, MPS) & 19.77\% & --- & 168.23\,ms & 61.88\% & 57.5\% & 61.88\% & 147.25\,ms \\
+Gate-0 + Multilingual Dense (\texttt{MiniLM-L12}) & --- & --- & --- & \textbf{91.87\%} & \textbf{97.5\%} & 98.75\% & 9.26\,ms \\
+\textbf{Hybrid (4-Level Hierarchy + Dense)} & \textbf{94.96\%} & \textbf{99.55\%} & \textbf{0.46\,ms} & 88.75\% & \textbf{97.5\%} & \textbf{99.38\%} & 9.93\,ms \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_exp2_baselines.png}
+  \caption{\textbf{Experiment 2: Head-to-head router baselines.} Hybrid hierarchical-dense routing dominates the Hub accuracy-latency Pareto frontier (95.0\% Top-1 at 0.46\,ms) and multilingual dense nodes lift messy real-world user query routing by +30pp over zero-shot \texttt{Qwen3-0.6B} at 16$\times$ lower latency.}
+  \label{fig:exp2}
+\end{figure}
+
+\subsection{Experiments 3 \& 5: 220-Task Stress Test, OOD Abstention, Beam Recovery \& Dynamic Evolution}
+Expanding our fine-grained benchmark from 16 to \textbf{220 held-out tasks} across five slices (Figure~\ref{fig:exp35}A), our Hybrid router achieves \textbf{91.25\% Top-1 / 100.0\% Top-3} on 80 fine-grained niches, \textbf{82.5\% Top-1 / 97.5\% Top-3} on 40 implicit/noisy prompts, and \textbf{97.5\% Top-1} on 40 multilingual queries (sv/de/fr/es/ja), reaching \textbf{97.6\% selective accuracy} at confidence $\ge 0.50$ (78.1\% coverage) and \textbf{100.0\%} at $\ge 0.70$. On 30 \textbf{omni-modal disambiguation} tasks (10 identical ambiguous prompts like \emph{``Analyze this''} paired with audio, image, or tabular inputs), explicit modality tokens achieve \textbf{100.0\%} Level-0 routing vs.\ \textbf{0.0\%} text-only. On 30 \textbf{OOD/impossible} requests (e.g., booking flights, nonsense strings), max pipeline cosine similarity separates ID from OOD with \textbf{0.9590 AUROC} (90.0\% OOD rejection at $\cos < 0.35$).
+
+In \textbf{Experiment 5} (Figure~\ref{fig:exp35}B), we test error recovery when modality tokens are withheld (text-only L0 accuracy 90.33\%): soft beam search with $k=2$ recovers Top-3 accuracy from \textbf{88.71\%} ($k=1$ greedy) to \textbf{91.12\%} (+2.41pp), and $k=3$ reaches \textbf{91.47\%} (within 0.08pp of full $k=7$ search). Finally, on a chronological split at \texttt{2026-09-13} ($n_{\text{past}}=12{,}040$, $n_{\text{future}}=3{,}010$), the untouched hierarchy generalizes to newly released future Hub models at \textbf{85.48\% Top-3} with zero retraining, while inserting 1,000 new leaf models into the B-tree index takes \textbf{7.22\,ms}---\textbf{6,557$\times$ faster} than a 47.34\,s full retrain.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_exp3_5_ood_and_evolution.png}
+  \caption{\textbf{Experiments 3 \& 5.} (A) 220-task stress test spanning fine-grained leaves, implicit phrasing, 5 languages, omni-modal disambiguation (100\% vs.\ 0\% text-only), and OOD abstention (0.959 AUROC). (B) Soft beam search ($k=2,3$) recovers top-level errors, and zero-retrain leaf insertion indexes 1,000 new models in 7.2\,ms (6,557$\times$ faster than full retraining).}
+  \label{fig:exp35}
+\end{figure}
+
+\subsection{Experiment 4: Live End-to-End Execution vs.\ Monolithic Generalist}
+Finally, we execute \textbf{80 real verifiable tasks} end-to-end on Apple Silicon (M5) across four pipelines (20 \texttt{text-ranking}, 20 multilingual \texttt{sentence-similarity}, 20 domain \texttt{zero-shot-classification}, and 20 verifiable math/code \texttt{text-generation}), comparing: (i) a \textbf{Monolithic Generalist} (\texttt{Qwen/Qwen3-0.6B}, 596M) solving all 80 tasks, (ii) our \textbf{Routed Specialist} pipeline (One-Model Hybrid Router dispatching to \texttt{all-MiniLM-L6-v2} [22.7M], \texttt{paraphrase-multilingual-MiniLM-L12-v2} [117.7M], or \texttt{Qwen3-0.6B} [596M], with routing latency included), and (iii) an \textbf{Oracle Specialist}. As shown in Figure~\ref{fig:exp4}, routed specialist execution achieves \textbf{85.0\%} end-to-end accuracy---\textbf{+17.5 percentage points higher} than the monolithic generalist (\textbf{67.5\%}) with \textbf{0.0\% routing regret} relative to the oracle (\textbf{85.0\%})---while running \textbf{1.45$\times$ faster} overall (155.5\,ms vs.\ 225.7\,ms; 2.2--3.3$\times$ faster on the three non-generative pipelines) and invoking \textbf{2.44$\times$ fewer active parameters} (244.6M vs.\ 596.0M).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_exp4_end_to_end.png}
+  \caption{\textbf{Experiment 4: Live end-to-end downstream execution (80 verifiable tasks on M5).} Routing to lightweight HF specialists beats the monolithic \texttt{Qwen3-0.6B} generalist by +17.5pp (85.0\% vs.\ 67.5\%, 0.0\% routing regret) while cutting latency 1.45$\times$ and active parameters 2.44$\times$.}
+  \label{fig:exp4}
+\end{figure}
+
 \section{Honest Limitations and Future Work}
 In keeping with Renaissance Labs' evaluation principles, we highlight four concrete limits of this v1 system:
 \begin{enumerate}

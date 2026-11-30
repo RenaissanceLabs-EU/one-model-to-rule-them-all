@@ -1,0 +1,85 @@
+{
+  "benchmark_2a_hub_catalog": {
+    "n_test_full": 1549,
+    "n_test_llm": 172,
+    "flat_dense_centroid": {
+      "top1": 0.8883,
+      "top3": 0.9787,
+      "macro_f1": 0.8875,
+      "p50_ms": 0.0008
+    },
+    "flat_dense_1nn_potion": {
+      "top1": 0.9264,
+      "top3": 0.9716,
+      "macro_f1": 0.9265,
+      "p50_ms_at_3_28m": 83.3
+    },
+    "four_level_hier_tfidf": {
+      "top1": 0.8554,
+      "top3": 0.9638,
+      "macro_f1": 0.8575,
+      "p50_ms": 0.4305
+    },
+    "hybrid_hier_plus_dense": {
+      "top1": 0.9496,
+      "top3": 0.9955,
+      "macro_f1": 0.9504,
+      "p50_ms": 0.4586
+    },
+    "llm_as_router_qwen3_0_6b": {
+      "top1": 0.1977,
+      "macro_f1": 0.116,
+      "p50_ms": 168.23
+    }
+  },
+  "benchmark_2b_user_queries": {
+    "n_total": 160,
+    "methods": {
+      "hier_tfidf": {
+        "overall_top1": 0.575,
+        "overall_top3": 0.8812,
+        "macro_f1": 0.4249,
+        "per_slice_top1": {
+          "A_finegrained": 0.65,
+          "B_implicit_noisy": 0.525,
+          "C_multilingual": 0.475
+        },
+        "p50_ms": 0.59
+      },
+      "dense_multilingual": {
+        "overall_top1": 0.9187,
+        "overall_top3": 0.9875,
+        "macro_f1": 0.716,
+        "per_slice_top1": {
+          "A_finegrained": 0.925,
+          "B_implicit_noisy": 0.85,
+          "C_multilingual": 0.975
+        },
+        "p50_ms": 9.26
+      },
+      "hybrid_hier_dense": {
+        "overall_top1": 0.8875,
+        "overall_top3": 0.9938,
+        "macro_f1": 0.7481,
+        "per_slice_top1": {
+          "A_finegrained": 0.8875,
+          "B_implicit_noisy": 0.8,
+          "C_multilingual": 0.975
+        },
+        "p50_ms": 9.93
+      },
+      "llm_qwen3_0_6b": {
+        "overall_top1": 0.6188,
+        "overall_top3": 0.6188,
+        "macro_f1": 0.4939,
+        "per_slice_top1": {
+          "A_finegrained": 0.6625,
+          "B_implicit_noisy": 0.575,
+          "C_multilingual": 0.575
+        },
+        "p50_ms": 147.25
+      }
+    }
+  },
+  "elapsed_s": 108.8
+}
