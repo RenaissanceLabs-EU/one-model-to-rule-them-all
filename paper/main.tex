@@ -39,9 +39,9 @@ Open-source machine learning has reached unprecedented scale and fragmentation: 
 \end{abstract}
 
 \section{Introduction}
-The central paradox of modern open-source AI is that while collective capability grows daily, practical usability fragments just as fast. Our November 2026 index of the Hugging Face Hub (\texttt{hfmodels.db}) records $N = 3{,}278{,}257$ model repositories, of which $1{,}151{,}935$ carry explicit task pipeline tags across seven modality families and $207{,}877$ are explicit decision, classification, or ranking specialists. No single monolithic model dominates all modalities, languages, latency budgets, and institutional domains---nor should it. A 100M-parameter Swedish dense encoder (\texttt{SagaEmbed}) beats a 1.7B causal LLM by $+47.3$ percentage points on Swedish document relevance, while a 4-bit \texttt{Gemma 4 E4B} LoRA specialist beats the dense encoder by $+12.4$pp on statutory rule application and $+11.4$pp on procedural next-step selection.
+The central paradox of modern open-source AI is that while collective capability grows daily, practical usability fragments just as fast. Our November 2026 index of the Hugging Face Hub~\cite{wolf2020transformers} (\texttt{hfmodels.db}) records $N = 3{,}278{,}257$ model repositories, of which $1{,}151{,}935$ carry explicit task pipeline tags across seven modality families and $207{,}877$ are explicit decision, classification, or ranking specialists. No single monolithic model dominates all modalities, languages, latency budgets, and institutional domains---nor should it. A 100M-parameter Swedish dense encoder (\texttt{SagaEmbed}) beats a 1.7B causal LLM by $+47.3$ percentage points on Swedish document relevance, while a 4-bit \texttt{Gemma 4 E4B} LoRA specialist beats the dense encoder by $+12.4$pp on statutory rule application and $+11.4$pp on procedural next-step selection.
 
-This motivates a unifying architectural principle: \textbf{decision models all the way down}. Instead of asking a single giant model to solve every problem---or asking a flat router to score millions of heterogeneous endpoints---we organize all of machine learning into a \emph{divide-and-conquer hierarchy of calibrated decision models}. Each node in the tree solves a tiny, low-entropy routing decision ($b \le 12$ choices), outputs a temperature-calibrated probability distribution, and either commits to a child branch or abstains when uncertainty exceeds a threshold $\tau$.
+This motivates a unifying architectural principle: \textbf{decision models all the way down}. Instead of asking a single giant model to solve every problem---or asking a flat router or an LLM orchestrator~\cite{shen2023hugginggpt} to score millions of heterogeneous endpoints---we organize all of machine learning into a \emph{divide-and-conquer hierarchy of calibrated decision models}. Each node in the tree solves a tiny, low-entropy routing decision ($b \le 12$ choices), outputs a temperature-calibrated probability distribution~\cite{guo2017calibration}, and either commits to a child branch or abstains when uncertainty exceeds a threshold $\tau$~\cite{geifman2017selective}.
 
 \paragraph{Contributions.}
 \begin{enumerate}
@@ -297,6 +297,16 @@ Finally, we execute \textbf{80 real verifiable tasks} end-to-end on Apple Silico
   \label{fig:exp4}
 \end{figure}
 
+\section{Related Work}
+\paragraph{LLM Routing, Cascades, and Model Orchestration.}
+Early orchestration systems such as HuggingGPT~\cite{shen2023hugginggpt} and Gorilla~\cite{patil2023gorilla} use a large language model to select Hugging Face models or API endpoints from natural-language prompts. While flexible, LLM-as-router approaches incur hundreds of milliseconds of autoregressive latency per route and degrade when the candidate pool spans millions of repositories. Cost-aware LLM routing methods---including FrugalGPT~\cite{chen2023frugalgpt}, benchmark-driven LLM routing~\cite{shnitzer2023llmrouting}, and RouteLLM~\cite{ong2024routellm}---learn lightweight routers over a small fixed pool (typically 2--20 text LLMs). Our work generalizes model routing to the full multi-modal, 3.28M-model Hugging Face Hub~\cite{wolf2020transformers} by replacing flat routing with a 4-level type-safe hierarchy backed by pre-indexed leaf stores.
+
+\paragraph{Mixture of Experts and Hierarchical Extreme Classification.}
+Conditional computation over specialized sub-networks traces back to Adaptive Mixtures of Local Experts~\cite{jacobs1991adaptive} and Sparsely-Gated Mixture-of-Experts~\cite{shazeer2017outrageously}. When the label or action space grows to millions of items, flat softmax classification becomes intractable; Hierarchical Softmax~\cite{morin2005hierarchical} and partitioned label trees such as Parabel~\cite{prabhu2018parabel} reduce complexity from $O(N)$ to $O(\log N)$. We apply this divide-and-conquer principle across heterogeneous, independently trained open models rather than internal network layers, pairing bounded-fanout tree routing with multilingual dense sentence embeddings~\cite{reimers2019sentencebert} at internal nodes.
+
+\paragraph{Calibration and Selective Prediction.}
+Reliable hierarchical routing requires calibrated probabilities at every decision node so that uncertainty propagates cleanly down the tree and supports abstention on out-of-distribution queries. We build on post-hoc temperature scaling~\cite{guo2017calibration} and selective classification~\cite{geifman2017selective}, showing that bounded-fanout nodes maintain low ECE ($0.0105$ on the Hub, $0.057$ on frozen Swedish agency decisions) and enable high-precision selective prediction ($95.5\%$--$100\%$) and OOD rejection ($0.959$ AUROC).
+
 \section{Honest Limitations and Future Work}
 In keeping with Renaissance Labs' evaluation principles, we highlight four concrete limits of this v1 system:
 \begin{enumerate}
@@ -308,5 +318,74 @@ In keeping with Renaissance Labs' evaluation principles, we highlight four concr
 
 \section{Conclusion}
 Machine learning does not need a single omniscient monolith to unify its capabilities. By decomposing model selection into a calibrated divide-and-conquer hierarchy---from omni-modal input tokens down to task pipelines, domains, and specialist leaves---we reduce routing complexity by four orders of magnitude, preserve tight probability calibration at every level, and unlock immediate accuracy gains over every individual specialist. One tree to find them, one router to bring them all, and in calibration bind them.
+
+\begin{thebibliography}{13}
+
+\bibitem{chen2023frugalgpt}
+Lingjiao Chen, Matei Zaharia, and James Zou.
+\newblock FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance.
+\newblock \emph{arXiv preprint arXiv:2305.05176}, 2023.
+
+\bibitem{geifman2017selective}
+Yonatan Geifman and Ran El-Yaniv.
+\newblock Selective Classification for Deep Neural Networks.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2017.
+
+\bibitem{guo2017calibration}
+Chuan Guo, Geoff Pleiss, Yu Sun, and Kilian Q.\ Weinberger.
+\newblock On Calibration of Modern Neural Networks.
+\newblock In \emph{Proceedings of the 34th International Conference on Machine Learning (ICML)}, 2017.
+
+\bibitem{jacobs1991adaptive}
+Robert A.\ Jacobs, Michael I.\ Jordan, Steven J.\ Nowlan, and Geoffrey E.\ Hinton.
+\newblock Adaptive Mixtures of Local Experts.
+\newblock \emph{Neural Computation}, 3(1):79--87, 1991.
+
+\bibitem{morin2005hierarchical}
+Frederic Morin and Yoshua Bengio.
+\newblock Hierarchical Probabilistic Neural Network Language Model.
+\newblock In \emph{Proceedings of the Tenth International Workshop on Artificial Intelligence and Statistics (AISTATS)}, 2005.
+
+\bibitem{ong2024routellm}
+Isaac Ong, Amjad Almahairi, Vincent Wu, Wei-Lin Chiang, Tianhao Wu, Joseph E.\ Gonzalez, M.\ Waleed Kadous, and Ion Stoica.
+\newblock RouteLLM: Learning to Route LLMs with Preference Data.
+\newblock \emph{arXiv preprint arXiv:2406.18665}, 2024.
+
+\bibitem{patil2023gorilla}
+Shishir G.\ Patil, Tianjun Zhang, Xin Wang, and Joseph E.\ Gonzalez.
+\newblock Gorilla: Large Language Model Connected with Massive APIs.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2024.
+
+\bibitem{prabhu2018parabel}
+Yashoteja Prabhu, Anil Kag, Shrutendra Harsola, Rahul Agrawal, and Manik Varma.
+\newblock Parabel: Partitioned Label Trees for Extreme Classification with Application to Dynamic Search Advertising.
+\newblock In \emph{Proceedings of the 2018 World Wide Web Conference (WWW)}, 2018.
+
+\bibitem{reimers2019sentencebert}
+Nils Reimers and Iryna Gurevych.
+\newblock Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks.
+\newblock In \emph{Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing (EMNLP)}, 2019.
+
+\bibitem{shazeer2017outrageously}
+Noam Shazeer, Azalia Mirhoseini, Krzysztof Maziarz, Andy Davis, Quoc Le, Geoffrey Hinton, and Jeff Dean.
+\newblock Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2017.
+
+\bibitem{shen2023hugginggpt}
+Yongliang Shen, Kaitao Song, Xu Tan, Dongsheng Li, Weiming Lu, and Yueting Zhuang.
+\newblock HuggingGPT: Solving AI Tasks with ChatGPT and its Friends in Hugging Face.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2023.
+
+\bibitem{shnitzer2023llmrouting}
+Tal Shnitzer, Anthony Ou, M\'irian Silva, Kate Soule, Yuekai Sun, Justin Solomon, Neil Thompson, and Mikhail Yurochkin.
+\newblock Large Language Model Routing with Benchmark Datasets.
+\newblock \emph{arXiv preprint arXiv:2309.15789}, 2023.
+
+\bibitem{wolf2020transformers}
+Thomas Wolf, Lysandre Debut, Victor Sanh, Julien Chaumond, Clement Delangue, Anthony Moi, Pierric Cistac, Tim Rault, R\'emi Louf, Morgan Funtowicz, Joe Davison, Sam Shleifer, Patrick von Platen, Clara Ma, Yacine Jernite, Julien Plu, Canwen Xu, Teven Le Scao, Sylvain Gugger, Mariama Drame, Quentin Lhoest, and Alexander M.\ Rush.
+\newblock Transformers: State-of-the-Art Natural Language Processing.
+\newblock In \emph{Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing: System Demonstrations (EMNLP)}, 2020.
+
+\end{thebibliography}
 
 \end{document}
